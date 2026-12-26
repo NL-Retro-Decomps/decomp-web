@@ -1,0 +1,36 @@
+/* Dark mode for theme.css. Without a choice by the visitor, the page links it for dark systems only (theme.js). */
+:root {
+  --page: #0b1330;
+  --panel: #131e46;
+  --panel-2: #192655;
+  --line: #2f3f7a;
+  --ink: #f3f1e8;
+  --muted: #b9c2df;
+  --link: #a9c2ff;
+  --button: #2a3c9c;
+  --button-hi: #5a70cf;
+  --button-lo: #070d2a;
+  --button-hover: #384dba;
+  --matched: #e08f2c;
+  --effective: #2bb8bd;
+  --track: #26345f;
+  --focus: #ffc27a;
+  --drop: rgba(0, 0, 0, .55);
+  --sky-top: #0a1440;
+  --sky-mid: #24407f;
+  --sky-low: #b0606a;
+  --on-sky: #f7f3e8;
+  --on-sky-muted: #cdd6f2;
+  --v-hill: #23375f;
+  --v-sea: #17406b;
+  --v-sand: #5a5470;
+  --v-town: #1c2750;
+  --v-town2: #17204a;
+  --v-mark: #2c3b70;
+  --v-roof: #101838;
+  --v-far: #0e1636;
+  --v-line: #0e1636;
+  --v-tree: #0d2a35;
+  --v-trunk: #0c1230;
+  --v-win: #ffcf73;
+}

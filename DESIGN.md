@@ -6,7 +6,7 @@ matches the hub at retrodecomps.nl, so the two read as one family. The race
 parts stay: the boat on the canal, the checkpoints, the timing tower and the
 lit-windows city map on the functions page. Earlier choices still hold: the
 game's colours and feel, drawn by us rather than taken from the game files
-(2026-11-28), and light and dark following the system. Claude proposed the
+(2026-11-28), and light and dark following the system, with a button to choose the other (`static/theme.js`, 2026-12-26). Claude proposed the
 concrete values below. Change anything here and the pages follow.
 
 Dial: ENERGY 3 / RHYTHM 2 / MOTION 2

@@ -3,6 +3,8 @@ import gzip
 import json
 import re
 
+import pytest
+
 from decompweb import app as webapp, clock
 
 from .conftest import GAME, TOKEN, csrf_of, fn, payload, post_ingest, sha, sign_in
@@ -343,3 +345,12 @@ def test_no_results_says_how_many_functions_there_are(client):
     seed(client)
     total = client.get('/api/summary').json()['game']['functions']
     assert f'to see all {total}.' in client.get('/functions?q=nothing-has-this-name').text
+
+
+@pytest.mark.parametrize('cookie, media', [(None, '(prefers-color-scheme: dark)'), ('dark', 'all'),
+                                           ('light', 'not all'), ('"><script>', '(prefers-color-scheme: dark)')])
+def test_the_page_comes_in_the_chosen_mode(client, cookie, media):
+    headers = {'cookie': f'theme={cookie}'} if cookie else {}
+    page = client.get('/', headers=headers).text
+    assert f'href="/static/site-dark.css" media="{media}"' in page
+    assert '<script>' not in page

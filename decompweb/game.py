@@ -38,7 +38,7 @@ class Game:
     map_title: str       # above the map on /functions
     map_order: str
     stops: tuple = ()    # places along the track: {at: percent, name}
-    stylesheet: str = ''  # in static/, after site.css
+    stylesheet: str = ''  # <name>.css and <name>-dark.css in static/, after site.css
     play_files: tuple = ()  # the browser version's files, when the game has one
     programs: tuple = ()    # only for a game with more than one
 

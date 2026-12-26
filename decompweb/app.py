@@ -310,7 +310,7 @@ def create_app(settings=None, http_transport=None) -> FastAPI:
 
     def render(request: Request, name: str, ctx=None, status=200, conn=None):
         login = current_login(request)
-        base = {'login': login, 'is_admin': settings.is_admin(login), 'csrf': csrf_token(request),
+        base = {'theme': request.cookies.get('theme'), 'login': login, 'is_admin': settings.is_admin(login), 'csrf': csrf_token(request),
                 'race': latest_build(conn),
                 'flashes': request.session.pop('flash', []), 'path': request.url.path,
                 'full_path': request.url.path + (f'?{request.url.query}' if request.url.query else '')}

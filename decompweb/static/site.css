@@ -11,7 +11,7 @@
 @font-face { font-family: "Barlow"; src: url(/static/fonts/barlow-bold.woff2) format("woff2"); font-weight: 700 900; font-display: swap; }
 
 :root {
-  color-scheme: light dark;
+  color-scheme: light;
   /* The quay in the afternoon */
   --page: #efe7d6;
   --panel: #fffaf0;
@@ -79,41 +79,6 @@
   --mono: ui-monospace, "Cascadia Mono", "DejaVu Sans Mono", Menlo, Consolas, monospace;
   --bevel: 3px;
   --width: 76rem;
-}
-
-@media (prefers-color-scheme: dark) {
-  :root {
-    /* The same canal at night, with the windows lit */
-    --page: #0c1120;
-    --panel: #121a31;
-    --panel-2: #18213d;
-    --line: #2c3557;
-    --ink: #f1efe8;
-    --muted: #b8b6c9;
-    --link: #aebcff;
-    --red: #ff8a7a;
-    --button: #25316a;
-    --button-hi: #4b5aa3;
-    --button-lo: #070b1f;
-    --button-hover: #33428a;
-    --on-button: #f6f3ea;
-    --matched: #d28a24;
-    --effective: #25b5a2;
-    --track: #232c4b;
-    --focus: #ffb070;
-    --ok-bg: #1d3328;
-    --error-bg: #3e231c;
-    --drop: rgba(0, 0, 0, .55);
-    --sky-top: #070b1f;
-    --sky-mid: #151d44;
-    --sky-low: #2b2f5e;
-    --on-sky: #f3f1ea;
-    --on-sky-muted: #cfcce0;
-    --house-back: #1a1f3a;
-    --house: #0a0d1c;
-    --house-win: #ffc75a;
-    --bridge: #0e0f1d;
-  }
 }
 
 *, *::before, *::after { box-sizing: border-box; }
@@ -192,7 +157,7 @@ h2 { font: 400 1.3rem/1.2 var(--display); margin: 0 0 1rem; }
 /* The numbered menu */
 /* Every button gets an equal share of the row, so the menu lines up with the cover and the readout. */
 .tabs { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(max-content, 1fr); gap: .55rem; }
-.account { display: flex; align-self: start; gap: .55rem; }
+.account { display: flex; flex-wrap: wrap; align-self: start; gap: .55rem; }
 .account > * { flex: 1 1 auto; min-width: 0; }
 .account form { margin: 0; display: flex; flex: none; }
 .account .tab { width: 100%; justify-content: center; white-space: nowrap; }

@@ -7,8 +7,14 @@
   <meta name="description" content="{{ game.description }}">
   <link rel="icon" href="/static/favicon-32.png" sizes="32x32" type="image/png">
   <link rel="apple-touch-icon" href="/static/apple-touch-icon.png">
-  <link rel="stylesheet" href="/static/site.css">{% if game.stylesheet %}
-  <link rel="stylesheet" href="/static/{{ game.stylesheet }}">{% endif %}
+  {# The dark colours are separate files: theme decides when they count. #}
+  {% set dark_media = {'dark': 'all', 'light': 'not all'}.get(theme, '(prefers-color-scheme: dark)') %}
+  <link rel="stylesheet" href="/static/site.css">
+  <link rel="stylesheet" href="/static/site-dark.css" media="{{ dark_media }}" data-dark>
+  {% if game.stylesheet %}
+  <link rel="stylesheet" href="/static/{{ game.stylesheet }}.css">
+  <link rel="stylesheet" href="/static/{{ game.stylesheet }}-dark.css" media="{{ dark_media }}" data-dark>
+  {% endif %}
   {% block head %}{% endblock %}
 </head>
 <body>
@@ -58,6 +64,8 @@
         {% elif settings.login_enabled %}
           <a class="tab signin" href="/login?next={{ full_path | urlencode }}">Sign in with GitHub</a>
         {% endif %}
+        {# theme.js shows it and says which mode it switches to #}
+        <button class="tab theme" type="button" hidden>Dark mode</button>
       </div>
     </div>
     <div class="canal">
@@ -81,6 +89,7 @@
     <p><a href="{{ settings.repo_url }}">Source on GitHub</a> · <a href="{{ settings.repo_url }}/blob/main/docs/CI.md">How the CI check works</a> · <a href="/api/summary">Progress as JSON</a></p>
   </footer>
   <script src="/static/menu.js" defer></script>
+  <script src="/static/theme.js" defer></script>
   {% block scripts %}{% endblock %}
 </body>
 </html>
