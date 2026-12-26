@@ -24,20 +24,26 @@
   --sky-low: #fbe7bd;
   --on-sky: #14204a;
   --on-sky-muted: #2a3966;
-  --hud-bg: #0c1638;
-  --hud-line: #2c3f86;
-  --hud-muted: #b9c2df;
-  --hud-gold: #ffb84a;
-  --hud-link: #ffd08a;
   --water: #3a3f4a;         /* here it is the road */
   --water-line: #8b919d;
-  --city-f1: #3a2f45;
-  --city-f2: #26365a;
-  --city-f3: #42333a;
-  --city-f4: #2d4258;
-  --city-glass: #0d1530;
-  --city-canal: #17406b;
-  --city-quay: #a08a5c;
+  /* Standings, the hotel map and the chart's label: by day here, by night in theme-dark.css */
+  --hud-bg: #fffdf6;
+  --hud-line: #dccfb2;
+  --hud-ink: #14204a;
+  --hud-muted: #46506f;
+  --hud-gold: #ffa21f;
+  --hud-link: #1c3fa0;
+  --city-f1: #f3d9b1;
+  --city-f2: #f6e6c6;
+  --city-f3: #f6d8bd;
+  --city-f4: #dfe6ea;
+  --city-glass: #b9b3a6;
+  --city-lit: #c65300;
+  --city-glow: rgba(255, 162, 31, .7);
+  --city-eff: #007f86;
+  --city-hit: #1c3fa0;
+  --city-canal: #7cc4e8;
+  --city-quay: #d9bd7c;
   --v-hill: #9ccba6;
   --v-sea: #1f86c4;
   --v-sand: #e9cf93;
@@ -71,7 +77,8 @@
 /* The road, with the dashes of its middle line */
 .water, .track { background: var(--water); border-top-color: #20242d; }
 .water { background: repeating-linear-gradient(90deg, #d9d6c8 0 26px, transparent 26px 60px) 0 50% / 100% 2px no-repeat, var(--water); }
-.track { height: 84px; align-content: center; }
+/* The road is dark in both modes, so the names and numbers on it are light in both. */
+.track { height: 84px; align-content: center; --hud-gold: #ffb84a; --hud-muted: #b9c2df; }
 .lane { margin-top: 4px; }
 .start, .end { white-space: nowrap; }
 .stop {
@@ -105,3 +112,8 @@
 }
 
 .how .after-facts { margin-top: 1.6rem; }
+
+.tower, .city-panel { border-color: var(--hud-line) var(--button-lo) var(--button-lo) var(--hud-line); }
+.tower h2, .city-panel h2 { color: var(--hud-ink); }
+.tower :focus-visible, .city-panel :focus-visible, .city:focus-visible { outline-color: var(--focus); }
+.city i.sel { outline-color: var(--hud-ink); }

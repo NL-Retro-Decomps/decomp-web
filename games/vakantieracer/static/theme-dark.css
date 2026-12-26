@@ -33,4 +33,21 @@
   --v-tree: #0d2a35;
   --v-trunk: #0c1230;
   --v-win: #ffcf73;
+  --hud-bg: #0c1638;
+  --hud-line: #2c3f86;
+  --hud-muted: #b9c2df;
+  --hud-gold: #ffb84a;
+  --hud-link: #ffd08a;
+  --city-f1: #3a2f45;
+  --city-f2: #26365a;
+  --city-f3: #42333a;
+  --city-f4: #2d4258;
+  --city-glass: #0d1530;
+  --city-canal: #17406b;
+  --city-quay: #a08a5c;
+  --hud-ink: #f3f1ea;
+  --city-lit: #f5bb4b;
+  --city-glow: rgba(245, 187, 75, .75);
+  --city-eff: #35d2bd;
+  --city-hit: #d9dccb;
 }

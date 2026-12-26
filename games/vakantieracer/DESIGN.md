@@ -7,6 +7,6 @@ Dial: ENERGY 3 / RHYTHM 2 / MOTION 2
 - **Colours:** the blue of the box and the orange of the sun in the game's logo, on beach sand. The sky is a summer noon in light mode and just after sunset in dark mode, with the windows lit.
 - **Route:** the drawing in the title band follows the game's tracks from left to right: Maastricht (Saint Servatius and the red tower of Saint John's), Paris, Lyon with Fourvière on its hill, Marseille with Notre-Dame de la Garde and the old harbour, and the Côte d'Azur. All of it is our own drawing (`tools/scenes/vakantieracer.py`). On wide screens the whole route is visible, on narrow ones the start.
 - **Progress:** the track is a road, and a camper drives from Maastricht to the Côte d'Azur. Signs like French place-name signs mark Paris, Lyon and Marseille at 25, 50 and 75%.
-- **Map on the functions page:** hotels along a boulevard at night, one window per function.
+- **Map on the functions page:** hotels along a boulevard, one window per function: by day in light mode, by night in dark mode. The Standings follow the mode too (the owner, 2026-12-26; on the Grachten Racer site both are always dark).
 - **Cover:** the square box cover, the only game artwork on the site.
 - **No Play tab** until there is a port.
