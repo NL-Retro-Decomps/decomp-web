@@ -1,0 +1,136 @@
+{% extends 'base.html' %}
+{% block title %}How it works{% endblock %}
+{% block main %}
+<div class="how">
+<h1>How the rebuild works</h1>
+<p class="lead">The whole project on one page. You don't need to know how to program to follow it. Want to help? <a href="/manual">The manual</a> explains the words and ideas in more depth.</p>
+
+<nav class="toc" aria-label="On this page">
+  <a href="#goal">The goal</a>
+  <a href="#loop">The loop</a>
+  <a href="#example">One function, two tries</a>
+  <a href="#hard">What is hard</a>
+  <a href="#people">Who does the work</a>
+  <a href="#numbers">The numbers</a>
+  <a href="#notice">What this is, and is not</a>
+</nav>
+
+<section id="goal" aria-labelledby="goal-title">
+  <h2 id="goal-title">The goal: the same bytes</h2>
+  <div class="prose">
+    <p>Davilex never released the source code of Vakantie Racer. What is on the CD is three programs, as the machine code the compilers made from that source in 2000, without the comments and most of the names the programmers wrote:</p>
+  </div>
+  <dl class="facts">
+    <div><dt>spel.dat</dt><dd>The race itself <span class="muted">· C++</span></dd></div>
+    <div><dt>VRacer.exe</dt><dd>Starts the menu, then the race, then the menu again <span class="muted">· C++</span></dd></div>
+    <div><dt>Menu.exe</dt><dd>Characters, garage, wheel of fortune and results <span class="muted">· Delphi</span></dd></div>
+  </dl>
+  <div class="prose after-facts">
+    <p>We write that source code again, one function at a time. A function counts when ours, compiled with the same compiler (Visual C++ 6.0 with Service Pack 3, or Delphi 5 for the menu), gives exactly the same machine code as the original. Code that only does the same thing is not enough: the instructions have to be the same, in the same order.</p>
+    <p>Why so strict? Because then nobody has to judge whether a function is right. Anyone with the game and the compilers can check it.</p>
+  </div>
+  <figure class="panel pair">
+    <div>
+      <p class="pair-label">In the original Menu.exe</p>
+<pre><code>mov  eax, dword ptr [ebp - 4]
+mov  eax, dword ptr [eax + 8]
+mov  eax, dword ptr [eax + 8]
+mov  dword ptr [ebp - 8], eax</code></pre>
+    </div>
+    <div>
+      <p class="pair-label">What we write</p>
+<pre><code>function TDataList.Count: Integer;
+begin
+  Result := FItems.Count;
+end;</code></pre>
+    </div>
+    <figcaption class="note">The middle of a small Delphi function that says how many items a list has. The one line between <code>begin</code> and <code>end</code> gives these four instructions; <code>begin</code> and <code>end</code> themselves give the rest.</figcaption>
+  </figure>
+</section>
+
+<section id="loop" aria-labelledby="loop-title">
+  <h2 id="loop-title">The loop</h2>
+  <p class="prose">Every function goes through the same steps.</p>
+  <ol class="steps">
+    <li><strong>Pick a function</strong> from the <a href="/functions">list of all functions</a>, and claim it so nobody else works on the same one.</li>
+    <li><strong>Read the machine code</strong> of that function in the original program.</li>
+    <li><strong>Write C++</strong>, or Delphi for the menu, that should give the same code.</li>
+    <li><strong>Compile and compare.</strong> A tool puts our instructions next to the original's and marks every difference. Change the source and compare again, until nothing differs.</li>
+    <li><strong>Open a pull request</strong> on GitHub. A maintainer reads the change, and our own server builds the three programs and checks that no other function got worse.</li>
+    <li><strong>Merged.</strong> The build of the main branch reports to this site, and the progress and the <a href="/scoreboard">scoreboard</a> update.</li>
+  </ol>
+  <p class="note">The tools for each step are in the manual: <a href="/manual#tools">the tools</a>.</p>
+</section>
+
+<section id="example" aria-labelledby="example-title">
+  <h2 id="example-title">One function, two tries</h2>
+  <p class="prose">The race has a small function that keeps a number between a minimum and a maximum. In <code>spel.dat</code> it is 25 bytes. We compiled both of these with Visual C++ 6.0.</p>
+  <div class="split tries">
+    <article class="panel try">
+      <h3>Try 1</h3>
+<pre><code>if (*value &lt; minimum)
+    *value = minimum;
+if (*value &gt; maximum)
+    *value = maximum;</code></pre>
+      <p class="verdict"><span class="status s-partial">In progress</span> This gives 27 bytes. After the first test the number may have changed, so the compiler reads it from memory a second time. The original reads it once.</p>
+    </article>
+    <article class="panel try">
+      <h3>Try 2</h3>
+<pre><code>if (*value &lt; minimum)
+    *value = minimum;
+else if (*value &gt; maximum)
+    *value = maximum;</code></pre>
+      <p class="verdict"><span class="status s-matched">Matched</span> With <code>else</code>, the second test only happens when the first one failed, so the number is still the same. Now every instruction is the original's.</p>
+    </article>
+  </div>
+  <p class="note">The function is at <a href="{{ settings.repo_url }}/blob/main/src/spel/game/plr_main.cpp">src/spel/game/plr_main.cpp</a>, as <code>Clamp</code>. That name is ours.</p>
+</section>
+
+<section id="hard" aria-labelledby="hard-title">
+  <h2 id="hard-title">What is hard</h2>
+  <div class="prose">
+    <p>Many ways of writing the same thing give different machine code, as the two tries above show, and we have to find one that gives the original's. That means learning the habits of these compilers; the manual explains <a href="/manual#hard">why it is hard</a>.</p>
+    <p>The C++ programs hardly contain names: most names in our source are guesses (<a href="/manual#matching">more in the manual</a>). The menu is friendlier. Delphi kept the names of its units and of many classes.</p>
+  </div>
+</section>
+
+<section id="people" aria-labelledby="people-title">
+  <h2 id="people-title">Who does the work</h2>
+  <div class="prose">
+    <p>People, each with their own copy of the game. Anyone can join: sign in with GitHub, claim a function, and send a pull request.</p>
+    <p>Some people work with an AI assistant. That is allowed, under the same rules: only an exact match counts, and the person runs the comparison, says that an assistant helped, and answers the review questions. <a href="{{ settings.repo_url }}/blob/main/AGENTS.md">AGENTS.md</a> tells the assistant how this project works.</p>
+  </div>
+</section>
+
+<section id="numbers" aria-labelledby="numbers-title">
+  <h2 id="numbers-title">The numbers</h2>
+  <dl class="facts">
+    <div><dt>Matched</dt><dd>The function gives exactly the original's machine code</dd></div>
+    <div><dt>Effective</dt><dd>Same behaviour, but registers or order still differ</dd></div>
+    <div><dt>Progress</dt><dd>Counted in bytes of game code, so a big function weighs more than a small one</dd></div>
+    <div><dt>Not counted</dt><dd>4,479 functions of Microsoft, Borland and other libraries</dd></div>
+    {% if race %}<div><dt>Game code</dt><dd>{{ race.game_functions | int }} functions <span class="muted">· {{ race.game_bytes | int }} bytes</span></dd></div>{% endif %}
+  </dl>
+  <p class="note">Points: a function is worth its size in bytes, and an effective match half of it. <a href="/scoreboard">The scoreboard</a> has the details.</p>
+</section>
+
+<section id="notice" aria-labelledby="notice-title">
+  <h2 id="notice-title">What this is, and is not</h2>
+  <div class="prose">
+    <p>A fan project to preserve and understand the game. It is not affiliated with Davilex. The repository holds the source we wrote, our notes and our tools: no game files, no programs, no music or graphics. To build or play anything, you need your own copy of the game.</p>
+    <p>Our code is published under the MIT license. The game, its name and its artwork are not ours.</p>
+    <p>If you hold rights to Vakantie Racer and have a concern, please <a href="{{ settings.repo_url }}/issues">open an issue on GitHub</a>. We respond quickly: while we talk, we take the repository and this site private, and we follow a reasonable request.</p>
+  </div>
+</section>
+
+<section class="panel enter" aria-labelledby="help-title">
+  <h2 id="help-title">Want to help?</h2>
+  <ul>
+    <li><a href="/functions?{{ starter_query }}">Good first functions</a>: small ones of the race, whose source file we know</li>
+    <li><a href="/functions?program=menu&amp;status=todo&amp;sort=size">The menu, smallest first</a>: for people who know Delphi</li>
+    <li><a href="{{ settings.repo_url }}/blob/main/CONTRIBUTING.md">CONTRIBUTING.md</a>: how to match a function and open a pull request</li>
+    <li><a href="https://github.com/NL-Retro-Decomps/grachtenracer/blob/main/docs/LEARN.md">Learn to decompile</a>: videos, guides and references for beginners, from Grachten Racer</li>
+  </ul>
+</section>
+</div>
+{% endblock %}

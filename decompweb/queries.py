@@ -23,6 +23,17 @@ def totals(conn) -> dict:
     return out
 
 
+def program_totals(conn, game) -> list:
+    """How far each program of a game with several is. Empty for a game with one."""
+    if not game.programs:
+        return []
+    rows = {r['program']: r for r in conn.execute(
+        f"SELECT address >> {PROGRAM_BITS} program, COUNT(*) functions, SUM(size) bytes,"
+        " SUM(status = 'matched') matched_functions, SUM(CASE WHEN status = 'matched' THEN size ELSE 0 END) matched_bytes"
+        ' FROM functions GROUP BY 1')}
+    return [{'id': p.id, 'file': p.file, **dict(rows[i])} for i, p in enumerate(game.programs) if i in rows]
+
+
 def history(conn) -> list:
     """Matched and effective share per ingest, oldest first."""
     return [dict(r) for r in conn.execute(

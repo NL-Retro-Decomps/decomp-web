@@ -60,8 +60,8 @@
 
 {% if has_data %}
 <section class="city-panel" aria-labelledby="map-title">
-  <h2 id="map-title">Every function is a window</h2>
-  <p>One window per function, in address order from the top left to the bottom right. A window lights up when its function matches. Point at a window or tap it to see the function; click it to open its page.{% if map_filter %} <strong>{{ map_filter.hits | int }}</strong> of the {{ latest.game_functions | int }} functions {{ 'passes' if map_filter.hits == 1 else 'pass' }} your filters; every other window is dimmed.{% endif %}</p>
+  <h2 id="map-title">{{ game.map_title }}</h2>
+  <p>{{ game.map_order }} A window lights up when its function matches. Point at a window or tap it to see the function; click it to open its page.{% if map_filter %} <strong>{{ map_filter.hits | int }}</strong> of the {{ latest.game_functions | int }} functions {{ 'passes' if map_filter.hits == 1 else 'pass' }} your filters; every other window is dimmed.{% endif %}</p>
   <div class="city-wrap">
     <div class="city" hidden tabindex="0" role="group" data-src="/api/map"{% if game.programs %} data-programs="{{ game.programs | map(attribute='id') | join(',') }}"{% endif %} data-ingest="{{ latest.id }}"{% if map_filter %} data-mask="{{ map_filter.mask }}"{% endif %}
          aria-label="Map of all {{ latest.game_functions | int }} functions as windows. Arrow keys move between functions, Page Up and Page Down jump a house, Home and End go to the first and last, Enter opens the function."
@@ -83,7 +83,7 @@
 {% if not has_data %}
 <p class="empty">No functions yet. The list fills after the first build of main reports to this site.</p>
 {% elif not rows %}
-<p class="empty">No functions match these filters. <a href="/functions">Clear the filters</a> to see all {{ total | int }}.</p>
+<p class="empty">No functions match these filters. <a href="/functions">Clear the filters</a> to see all {{ latest.game_functions | int }}.</p>
 {% else %}
 <p class="count muted" id="results">{{ total | int }} function{{ '' if total == 1 else 's' }}{% if pages > 1 %}, page {{ page }} of {{ pages }}{% endif %}.</p>
 <div class="scroll">

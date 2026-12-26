@@ -6,7 +6,7 @@ import pytest
 from fastapi.testclient import TestClient
 
 from decompweb import db, ingest
-from decompweb.app import create_app
+from decompweb.app import create_app, scoped
 from decompweb.game import Program
 
 from .conftest import GAME, csrf_of, fn, payload, post_ingest, sha, sign_in
@@ -78,3 +78,16 @@ def test_a_wrong_program_is_refused(settings, game, program):
     db.init(settings)
     with pytest.raises(ingest.InvalidPayload):
         ingest.store(db.connect(settings.db_path), payload([{**fn(0x401000, 9), 'program': program}]), game)
+
+
+def test_home_page_shows_each_program(client):
+    fill(client)
+    page = client.get('/').text
+    assert 'href="/functions?program=menu">Menu.exe' in page
+    assert '1 of 2' in page and '0 of 1' in page
+
+
+def test_long_delphi_names_wrap_at_the_dots():
+    assert scoped('DataPlayer.TSaveGame.HasWonAll') == 'DataPlayer.<wbr>TSaveGame.<wbr>HasWonAll'
+    assert scoped('gm_clock.cpp') == 'gm_clock.cpp'
+    assert scoped('A::B<C>') == 'A::<wbr>B&lt;C&gt;'

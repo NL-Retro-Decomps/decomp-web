@@ -6,6 +6,7 @@ import json
 import logging
 import math
 import mimetypes
+import re
 import secrets
 import zlib
 from pathlib import Path
@@ -38,6 +39,8 @@ CSP = ("default-src 'self'; img-src 'self' https://avatars.githubusercontent.com
 # The browser version of the game is WebAssembly.
 PLAY_CSP = CSP.replace("script-src 'self'", "script-src 'self' 'wasm-unsafe-eval'")
 
+DELPHI_NAME = re.compile(r'\w+(\.T\w+)?\.(?!c(pp)?$|pas$)\w+', re.IGNORECASE)
+
 STATUS_LABELS = {
     'matched': 'Matched',
     'effective': 'Effective',
@@ -61,7 +64,9 @@ def hexaddr(address: int) -> str:
 
 
 def scoped(name: str) -> Markup:
-    """A C++ name that may wrap after each '::' instead of in the middle of a word."""
+    """A name that may wrap after each '::', or each '.' in Delphi, instead of in the middle of a word."""
+    if DELPHI_NAME.fullmatch(name):
+        return Markup('.<wbr>').join(name.split('.'))
     return Markup('::<wbr>').join(escape(name).split('::'))
 
 
@@ -346,7 +351,7 @@ def create_app(settings=None, http_transport=None) -> FastAPI:
         game_bytes = sum(t['bytes'] for t in totals.values())
         game_functions = sum(t['functions'] for t in totals.values())
         return render(request, 'home.html', {
-            'latest': latest, 'totals': totals, 'game_bytes': game_bytes, 'game_functions': game_functions,
+            'programs': queries.program_totals(conn, game), 'latest': latest, 'totals': totals, 'game_bytes': game_bytes, 'game_functions': game_functions,
             'checkpoint': checkpoint(totals['matched']['bytes'], game_bytes),
             'chart': chart.progress_chart(queries.history(conn)),
             'finishes': queries.recent_finishes(conn, limit=8), 'top': queries.scoreboard(conn, limit=5),
@@ -643,7 +648,7 @@ def create_app(settings=None, http_transport=None) -> FastAPI:
     # Browsers ask for /favicon.ico at the root whatever the page links to.
     @app.get('/favicon.ico', include_in_schema=False)
     def favicon():
-        return FileResponse(game.folder / 'static' / 'favicon.ico', media_type='image/x-icon',
+        return FileResponse(HERE / 'static' / 'favicon.ico', media_type='image/x-icon',
                             headers={'Cache-Control': 'public, max-age=86400'})
 
     @app.get('/healthz')

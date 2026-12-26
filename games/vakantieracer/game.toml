@@ -1,0 +1,37 @@
+name = "Vakantie Racer"
+description = "Progress and scoreboard of the community decompilation of Vakantie Racer (Davilex, 2000)."
+tagline = "Community decomp of the Davilex caravan race to the south of France, rebuilt in C++ and Delphi"
+about = "A community project to rebuild the source of Vakantie Racer (Davilex, 2000) so it compiles to the same machine code as the original programs. Not affiliated with Davilex. No game files are hosted here: everyone uses their own copy. The box cover is Davilex's artwork, shown to identify the game."
+not_counted = "Code by Microsoft and Borland, and the DelphiX library, is not counted."
+repo = "NL-Retro-Decomps/vakantieracer"
+database = "vakantieracer"
+stylesheet = "theme.css"
+track_start = "Maastricht"
+track_end = "Côte d'Azur"
+map_title = "Every function is a hotel window"
+map_order = "One window per function: first the race, then the launcher, then the menu, each in address order from the top left to the bottom right."
+search_example = "4773c0 or gm_clock"
+# Small functions of the race whose source file is known: it is in their hint.
+starter_query = "q=.cpp&program=spel&status=todo&claim=unclaimed&min=16&max=80&sort=size"
+
+# The cities the game races through, spread evenly over the track.
+[[stops]]
+at = 25
+name = "Paris"
+[[stops]]
+at = 50
+name = "Lyon"
+[[stops]]
+at = 75
+name = "Marseille"
+
+# Never reorder: the place in this list is part of how a function is stored.
+[[programs]]
+id = "spel"
+file = "spel.dat"
+[[programs]]
+id = "vracer"
+file = "VRacer.exe"
+[[programs]]
+id = "menu"
+file = "Menu.exe"

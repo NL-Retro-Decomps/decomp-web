@@ -33,6 +33,11 @@ class Game:
     database: str        # name of the database file and the session cookie
     search_example: str
     starter_query: str   # the filters of /functions that show good first functions
+    track_start: str     # the names at both ends of the home page's track
+    track_end: str
+    map_title: str       # above the map on /functions
+    map_order: str
+    stops: tuple = ()    # places along the track: {at: percent, name}
     stylesheet: str = ''  # in static/, after site.css
     play_files: tuple = ()  # the browser version's files, when the game has one
     programs: tuple = ()    # only for a game with more than one
@@ -85,5 +90,6 @@ def load(game_id: str) -> Game:
     for name in ('tagline', 'about', 'not_counted'):
         data[name] = Markup(data[name])
     data['play_files'] = tuple(data.get('play_files', ()))
+    data['stops'] = tuple(data.get('stops', ()))
     data['programs'] = tuple(Program(**p) for p in data.get('programs', ()))
     return Game(id=game_id, folder=GAMES / game_id, **data)

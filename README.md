@@ -9,8 +9,8 @@ The websites of the NL-Retro-Decomps projects: progress, the function list with 
 | File | Holds |
 |---|---|
 | `game.toml` | Name, texts, repository, good first functions, and the programs when there is more than one |
-| `templates/` | `scene.html` (the drawing in the title band), `vehicle.html` (what moves along the track), `enter.html` (the steps to join), `how.html`, `manual.html`, and `play.html` for a game with a Play page. A template here replaces the shared one with the same name. |
-| `static/` | Cover, icons, and a stylesheet after `site.css` if `game.toml` names one. A file here replaces the shared one with the same name. |
+| `templates/` | `scene.html` (the drawing in the title band), `cover.html`, `vehicle.html` (what moves along the track), `enter.html` (the steps to join), `how.html`, `manual.html`, and `play.html` for a game with a Play page. A template here replaces the shared one with the same name. |
+| `static/` | Cover, and a stylesheet after `site.css` if `game.toml` names one. A file here replaces the shared one with the same name. |
 
 With `programs` in `game.toml`, every function in `progress.json` names its program, and its page is at `/functions/<program>/<address>`. Functions are stored by the place of their program in that list, so never reorder the programs of a live site; add new ones at the end.
 

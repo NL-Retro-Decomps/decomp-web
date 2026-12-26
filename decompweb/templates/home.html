@@ -7,18 +7,19 @@
 {% set m_w = 100 * totals.matched.bytes / game_bytes %}
 {% set e_w = 100 * totals.effective.bytes / game_bytes %}
 <div class="track" role="img" aria-label="Race to 100%: {{ pct(totals.matched.bytes, game_bytes) }} matched, {{ pct(totals.effective.bytes, game_bytes) }} effective.">
-  <span class="start" aria-hidden="true">Start</span>
+  <span class="start" aria-hidden="true">{{ game.track_start }}</span>
   <div class="lane">
     <span class="trail" style="--w: {{ m_w }}%"></span>
     <span class="trail effective" style="--x: {{ m_w }}%; --w: {{ e_w }}%"></span>
     {% set reached = {} %}{% for ms in milestones %}{% set _ = reached.update({ms.at: ms}) %}{% endfor %}
     {% for k in range(1, 10) %}{% set ms = reached.get(k * 10) %}<span class="cp{% if k == 5 %} half{% endif %}{% if ms %} reached{% endif %}" style="--at: {{ k * 10 }}%"{% if ms %} title="{{ k * 10 }}% reached {{ ms.received_at | date }}"{% endif %}><b>{{ k * 10 }}</b></span>{% endfor %}
-    <span class="finish"></span>
+    {% if game.stops %}{% for stop in game.stops %}<span class="stop" style="--at: {{ stop.at }}%" aria-hidden="true">{{ stop.name }}</span>{% endfor %}
+    {% endif %}<span class="finish"></span>
     <div class="boat-at" style="--at: {{ m_w + e_w }}%">
       {% include 'vehicle.html' %}
     </div>
   </div>
-  <span class="end" aria-hidden="true">Finish</span>
+  <span class="end" aria-hidden="true">{{ game.track_end }}</span>
 </div>
 {% else %}{{ super() }}{% endif %}
 {% endblock %}
@@ -171,6 +172,24 @@
     </ol>
   </section>
 </div>
+{%- if programs %}
+
+<section class="grid" aria-labelledby="programs-title">
+  <h2 id="programs-title">Program by program</h2>
+  <div class="scroll">
+  <table>
+    <thead><tr><th scope="col">Program</th><th scope="col" class="num">Functions matched</th><th scope="col" class="num">Bytes matched</th><th scope="col" class="num">Share</th></tr></thead>
+    <tbody>
+      {% for p in programs %}
+      <tr><th scope="row"><a href="/functions?program={{ p.id }}">{{ p.file }}</a></th>
+        <td class="num">{{ p.matched_functions | int }} of {{ p.functions | int }}</td><td class="num">{{ p.matched_bytes | int }} of {{ p.bytes | int }}</td>
+        <td class="num">{{ pct(p.matched_bytes, p.bytes) }}</td></tr>
+      {% endfor %}
+    </tbody>
+  </table>
+  </div>
+</section>
+{%- endif %}
 
 {% if latest %}
 <section class="grid" aria-labelledby="breakdown-title">

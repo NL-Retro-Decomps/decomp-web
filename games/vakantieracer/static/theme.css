@@ -1,0 +1,145 @@
+/* Vakantie Racer: the same CD menu as site.css, on the road to the sun.
+   Blue and the orange sun come from the box. Direction: DESIGN.md next to game.toml. */
+:root {
+  --page: #f6efdf;          /* beach sand */
+  --panel: #fffdf6;
+  --panel-2: #f5ecd8;
+  --line: #dccfb2;
+  --ink: #14204a;
+  --muted: #46506f;
+  --link: #1c3fa0;
+  --button: #23348f;        /* the blue of the box */
+  --button-hi: #5a70cf;
+  --button-lo: #101a52;
+  --button-hover: #2f45b0;
+  --accent: #ffa21f;        /* the sun in the logo */
+  --on-accent: #14204a;
+  --matched: #b35c00;
+  --effective: #007f86;
+  --track: #e6dabe;
+  --focus: #1c3fa0;
+  --drop: rgba(20, 32, 74, .22);
+  --sky-top: #6fc0ea;
+  --sky-mid: #a9dcf2;
+  --sky-low: #fbe7bd;
+  --on-sky: #14204a;
+  --on-sky-muted: #2a3966;
+  --hud-bg: #0c1638;
+  --hud-line: #2c3f86;
+  --hud-muted: #b9c2df;
+  --hud-gold: #ffb84a;
+  --hud-link: #ffd08a;
+  --water: #3a3f4a;         /* here it is the road */
+  --water-line: #8b919d;
+  --city-f1: #3a2f45;
+  --city-f2: #26365a;
+  --city-f3: #42333a;
+  --city-f4: #2d4258;
+  --city-glass: #0d1530;
+  --city-canal: #17406b;
+  --city-quay: #a08a5c;
+  --v-hill: #9ccba6;
+  --v-sea: #1f86c4;
+  --v-sand: #e9cf93;
+  --v-town: #e7b987;
+  --v-town2: #d99a72;
+  --v-mark: #f7ecd2;
+  --v-roof: #c4502e;
+  --v-far: #54678f;
+  --v-line: #3c4f7d;
+  --v-tree: #2d7a4b;
+  --v-trunk: #7a5a3a;
+  --v-win: #3f5486;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --page: #0b1330;
+    --panel: #131e46;
+    --panel-2: #192655;
+    --line: #2f3f7a;
+    --ink: #f3f1e8;
+    --muted: #b9c2df;
+    --link: #a9c2ff;
+    --button: #2a3c9c;
+    --button-hi: #5a70cf;
+    --button-lo: #070d2a;
+    --button-hover: #384dba;
+    --matched: #e08f2c;
+    --effective: #2bb8bd;
+    --track: #26345f;
+    --focus: #ffc27a;
+    --drop: rgba(0, 0, 0, .55);
+    --sky-top: #0a1440;
+    --sky-mid: #24407f;
+    --sky-low: #b0606a;
+    --on-sky: #f7f3e8;
+    --on-sky-muted: #cdd6f2;
+    --v-hill: #23375f;
+    --v-sea: #17406b;
+    --v-sand: #5a5470;
+    --v-town: #1c2750;
+    --v-town2: #17204a;
+    --v-mark: #2c3b70;
+    --v-roof: #101838;
+    --v-far: #0e1636;
+    --v-line: #0e1636;
+    --v-tree: #0d2a35;
+    --v-trunk: #0c1230;
+    --v-win: #ffcf73;
+  }
+}
+
+.v-hill { fill: var(--v-hill); }
+.v-sea { fill: var(--v-sea); }
+.v-sand { fill: var(--v-sand); }
+.v-town { fill: var(--v-town); }
+.v-town2 { fill: var(--v-town2); }
+.v-mark { fill: var(--v-mark); }
+.v-roof { fill: var(--v-roof); }
+.v-far { fill: var(--v-far); }
+.v-line { fill: var(--v-line); }
+.v-tree { fill: var(--v-tree); }
+.v-trunk { fill: none; stroke: var(--v-trunk); stroke-width: 2.4; }
+.v-win { fill: var(--v-win); }
+.v-sun { fill: var(--accent); }
+
+/* The whole route fits the window; on narrow screens it shows the start. */
+@media (min-width: 64.01rem) { .skyline { height: auto; aspect-ratio: 1600 / 104; } }
+
+/* The road, with the dashes of its middle line */
+.water, .track { background: var(--water); border-top-color: #20242d; }
+.water { background: repeating-linear-gradient(90deg, #d9d6c8 0 26px, transparent 26px 60px) 0 50% / 100% 2px no-repeat, var(--water); }
+.track { height: 84px; align-content: center; }
+.lane { margin-top: 4px; }
+.start, .end { white-space: nowrap; }
+.stop {
+  position: absolute; left: var(--at); top: 11px; transform: translateX(-50%); padding: 0 .4rem;
+  background: #fff; color: #14204a; border: 1px solid #c22a22; font: 700 .72rem/1.35 var(--hudf);
+}
+
+.boat-at { bottom: -7px; }
+.v-body { fill: #fbfaf4; stroke: #14204a; stroke-width: .9; }
+.v-stripe { fill: var(--accent); }
+.v-glass { fill: #9ed3ea; stroke: #14204a; stroke-width: .6; }
+.v-door { fill: none; stroke: #8390b5; stroke-width: .8; }
+.v-tyre { fill: #14171f; }
+.v-hub { fill: #c9ced8; }
+
+/* The map: hotels along the boulevard, with flat roofs, terraces and domes */
+.g-step .gable { clip-path: polygon(0 100%, 0 70%, 100% 70%, 100% 100%); }
+.g-neck .gable { clip-path: polygon(0 100%, 0 70%, 30% 70%, 30% 35%, 70% 35%, 70% 70%, 100% 70%, 100% 100%); }
+.g-bell .gable { clip-path: polygon(0 100%, 0 60%, 6% 30%, 18% 10%, 30% 30%, 36% 60%, 100% 60%, 100% 100%); }
+.g-spout .gable { clip-path: polygon(0 100%, 0 75%, 10% 45%, 90% 45%, 100% 75%, 100% 100%); }
+
+@media (max-width: 40rem) {
+  /* The two names go under the road, so the track gets the full width. */
+  .track { grid-template-columns: 1fr 1fr; gap: 14px 1rem; }
+  .lane { grid-column: 1 / -1; grid-row: 1; margin: 20px 14px 0 0; }
+  .start, .end { grid-row: 2; font-size: .72rem; }
+  .end { text-align: right; padding: 0; }
+  .stop { display: none; }
+  .boat { width: 66px; height: 24px; }
+  .boat-at { left: max(-6px, calc(var(--at) - 66px)); bottom: -5px; }
+}
+
+.how .after-facts { margin-top: 1.6rem; }

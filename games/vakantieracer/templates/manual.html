@@ -1,0 +1,250 @@
+{% extends 'base.html' %}
+{% block title %}Manual{% endblock %}
+{% block main %}
+<div class="how manual">
+<h1>The manual</h1>
+<p class="lead">The words and ideas behind this project, for people who want to help and are new to C++, Delphi or decompiling. Read the chapters in order the first time; the <a href="#glossary">glossary</a> at the end is for looking things up later.</p>
+
+<nav class="toc" aria-label="Chapters">
+  <a href="#source">1 From source to program</a>
+  <a href="#assembly">2 Reading assembly</a>
+  <a href="#matching">3 Matching</a>
+  <a href="#hard">4 Why it is hard</a>
+  <a href="#tools">5 The tools</a>
+  <a href="#first">6 Your first function</a>
+  <a href="#glossary">Glossary</a>
+</nav>
+
+<section id="source" aria-labelledby="source-title">
+  <h2 id="source-title">1 From source to program</h2>
+  <div class="prose">
+    <p>The programmers of Vakantie Racer wrote <a href="#g-source">source code</a>: text that people can read. The race and the launcher are in C++, the menu is in <a href="#g-delphi">Delphi</a>. A <a href="#g-compiler">compiler</a> turned that text into <a href="#g-machine-code">machine code</a>, the numbers the processor runs, and a <a href="#g-linker">linker</a> put everything together, with the libraries, into the programs on the CD.</p>
+    <p>On the way, almost everything people care about was thrown away: the comments, most names, and in C++ also the way the code was spread over files. What is left is the machine code and the order the functions were in.</p>
+    <p>The race was compiled with Visual C++ 6.0 and <a href="#g-sp3">Service Pack 3</a>, the menu with Delphi 5. We use exactly those. Another version turns the same source into different machine code.</p>
+    <p><a href="#g-decompilation">Decompiling</a> is going the other way: reading the machine code and writing source code that gives it back. This project is a <a href="#g-matching-decomp">matching decompilation</a>: the result has to be the same machine code, not only the same behaviour (<a href="/how#goal">How it works</a> says why).</p>
+  </div>
+</section>
+
+<section id="assembly" aria-labelledby="assembly-title">
+  <h2 id="assembly-title">2 Reading assembly</h2>
+  <div class="prose">
+    <p>Machine code is numbers. <a href="#g-assembly">Assembly</a> writes each <a href="#g-instruction">instruction</a> as a short word with its operands, so people can read it. A <a href="#g-disassembler">disassembler</a> turns the bytes of a program into assembly; that is what you read when you work on a function.</p>
+    <p>The processor keeps a few values in <a href="#g-register">registers</a>: <code>eax</code>, <code>ebx</code>, <code>ecx</code>, <code>edx</code>, <code>esi</code>, <code>edi</code>, <code>ebp</code> and <code>esp</code>. Everything else lives in memory, written as <code>dword ptr [address]</code>: four bytes at that address. In the C++ programs:</p>
+    <ul>
+      <li>In a member function, <code>ecx</code> holds <a href="#g-this"><code>this</code></a>, the object the function was called on. <code>[ecx + 0x8a]</code> is the member at offset 0x8a.</li>
+      <li>Arguments are on the <a href="#g-stack">stack</a>: <code>[esp + 4]</code> is the first one when the function starts. <code>ret 8</code> at the end removes 8 bytes of arguments.</li>
+      <li>A function returns its value in <code>eax</code> (a float on the processor's float stack, <code>st(0)</code>).</li>
+    </ul>
+    <p>The menu looks different. Its first three arguments are in <code>eax</code>, <code>edx</code> and <code>ecx</code>, and <code>Self</code>, the object, is the first. The optimizer was off, so every function first puts its arguments in memory, at places like <code>[ebp - 4]</code>, and reads them back from there. That makes the code longer, and easier to follow line by line.</p>
+  </div>
+  <figure class="panel pair">
+    <div>
+      <p class="pair-label">In the original spel.dat</p>
+<pre><code>mov  eax, dword ptr [esp + 8]
+mov  edx, dword ptr [esp + 4]
+add  edx, eax
+mov  eax, dword ptr [ecx + 0x8e]
+push esi
+xor  esi, esi
+mov  si, word ptr [eax + edx*2]
+mov  edx, dword ptr [ecx + 0x8a]
+mov  eax, esi
+pop  esi
+shl  eax, 5
+add  eax, edx
+ret  8</code></pre>
+    </div>
+    <div>
+      <p class="pair-label">What we write</p>
+<pre><code>RoadRecord *Road::GetRecord(
+    int first, int index)
+{
+    return &amp;m_records[
+        m_recordIndex[first + index]];
+}</code></pre>
+    </div>
+    <figcaption class="note">Part of the road, 40 bytes. The two arguments are added up. The member at 0x8e is a table of two-byte numbers (<code>word ptr</code>, <code>edx*2</code>), and the number found there says which record to take from the member at 0x8a. <code>shl eax, 5</code> multiplies by 32, the size of one record. All names here are ours.</figcaption>
+  </figure>
+</section>
+
+<section id="matching" aria-labelledby="matching-title">
+  <h2 id="matching-title">3 Matching</h2>
+  <div class="prose">
+    <p>Every function we write gets an <a href="#g-annotation">annotation</a> on the line above it with the address of the original:</p>
+  </div>
+<pre class="prose-pre"><code>// FUNCTION: SPEL 0x0043c070
+void Clamp(int* value, int minimum, int maximum)</code></pre>
+  <div class="prose">
+    <p>In Delphi it looks the same, with <code>MENU</code>. The build compiles our code and compares every annotated function with the original, instruction by instruction. Each function ends up in one of these states:</p>
+  </div>
+  <dl class="terms">
+    <div><dt>Matched</dt><dd>Every instruction is the same. Worth the function's size in points.</dd></div>
+    <div><dt>Effective</dt><dd>The same instructions are there, but the <a href="#g-register">registers</a> or their order differ. It behaves the same; worth half the points.</dd></div>
+    <div><dt>In progress</dt><dd>Written, but some instructions still differ. The site shows how much is the same; it counts for nothing yet.</dd></div>
+    <div><dt>To do</dt><dd>Nobody has written it yet, or there is only a <a href="#g-stub">stub</a>.</dd></div>
+  </dl>
+  <div class="prose">
+    <p>Progress is counted in bytes, so a big function weighs more than a small one. The three programs count together.</p>
+    <p>The names of functions and variables in C++ are gone. What did survive is the path of some source files, because error messages print it: that is how we know that a function comes from <code>gm_clock.cpp</code>. Other names are guesses based on what a function does. Unknown members are named after their offset, like <code>m_unk0x38</code>. In the menu the names of units and of many classes are still there.</p>
+  </div>
+</section>
+
+<section id="hard" aria-labelledby="hard-title">
+  <h2 id="hard-title">4 Why it is hard</h2>
+  <div class="prose">
+    <p>The same behaviour can be written in many ways, and each way can give different machine code. These are things we have run into:</p>
+    <ul>
+      <li><strong>Order and shape.</strong> <code>if</code> / <code>else if</code> or two separate <code>if</code>s, an early <code>return</code> or an <code>else</code>, <code>break</code> or <code>return</code> in a <code>switch</code>: each can give other instructions. The <a href="/how#example">example on How it works</a> shows one.</li>
+      <li><strong>Register choice.</strong> Which value goes in which register can depend on something far away in the function, such as a temporary variable. This is what stands between effective and matched.</li>
+      <li><strong>Constants.</strong> Code can look the same and still use another number. The comparison looks at the numbers too.</li>
+      <li><strong>Line numbers.</strong> Some error messages contain the line of the source file they were on, so we write that number out.</li>
+      <li><strong>Hidden work in Delphi.</strong> The compiler adds code for strings, for range checks and for cleaning up. Whether a parameter is <code>const</code> already changes the first instructions.</li>
+    </ul>
+    <p>What we learn goes into <a href="{{ settings.repo_url }}/blob/main/docs/COMPILER.md">the compiler notes</a>. Read them when a difference does not go away.</p>
+  </div>
+</section>
+
+<section id="tools" aria-labelledby="tools-title">
+  <h2 id="tools-title">5 The tools</h2>
+  <div class="prose">
+    <p>Working on a function is a loop: read, write, compile, compare, change, and again. These tools are in the repository; <a href="{{ settings.repo_url }}#setup">the README</a> explains the setup.</p>
+  </div>
+  <dl class="terms">
+    <div><dt><code>tools/starters.py</code></dt><dd>Lists small functions of the race that are good to start with, and what we know about them.</dd></div>
+    <div><dt><code>tools/analysis/disasm.py orig/spel.dat ADDRESS</code></dt><dd>Shows the assembly of one function of a C++ program.</dd></div>
+    <div><dt><code>tools/check.sh</code></dt><dd>Builds the three programs and compares every function. Run it before every pull request.</dd></div>
+    <div><dt><code>tools/reccmp.sh spel --verbose ADDRESS</code></dt><dd>The comparison of one function: lines with <code>-</code> are the original, lines with <code>+</code> are ours.</dd></div>
+    <div><dt><code>tools/delphi/disasm.py UNIT</code></dt><dd>Shows the assembly of a unit of the menu, with the names that are known.</dd></div>
+    <div><dt><code>tools/delphi/compare.py ADDRESS</code></dt><dd>Where one function of the menu differs from ours.</dd></div>
+  </dl>
+</section>
+
+<section id="first" aria-labelledby="first-title">
+  <h2 id="first-title">6 Your first function</h2>
+  <ol class="steps">
+    <li><strong>Set up</strong> the build with your own copy of the game and of the compilers, as <a href="{{ settings.repo_url }}#setup">the README</a> explains.</li>
+    <li><strong>Pick a small function</strong> from the <a href="/functions?{{ starter_query }}">good first functions</a>.{% if settings.login_enabled %} Sign in and claim it.{% endif %} Do you know Delphi? Then take one of <a href="/functions?program=menu&amp;status=todo&amp;sort=size">the menu's</a>.</li>
+    <li><strong>Write it</strong> in the file it belongs to. <a href="{{ settings.repo_url }}/blob/main/docs/MATCHING.md">docs/MATCHING.md</a> says where that is, and what to try when it does not match.</li>
+    <li><strong>Working with an AI assistant?</strong> It reads <a href="{{ settings.repo_url }}/blob/main/AGENTS.md">AGENTS.md</a>. Say in the pull request that it helped, and run the comparison yourself.</li>
+    <li><strong>Open the pull request.</strong> Say which function it is, its result, and which names are guesses.</li>
+  </ol>
+  <p class="note">New to assembly? Grachten Racer, our other game with this compiler, has <a href="https://github.com/NL-Retro-Decomps/grachtenracer/blob/main/docs/EXAMPLE.md">a worked example</a> and <a href="https://github.com/NL-Retro-Decomps/grachtenracer/blob/main/docs/LEARN.md">videos, guides and references for beginners</a>.</p>
+</section>
+
+<section id="glossary" aria-labelledby="glossary-title">
+  <h2 id="glossary-title">Glossary</h2>
+  <dl class="glossary">
+    <dt id="g-annotation">Annotation</dt>
+    <dd>The comment above a function or variable that says which address of the original it is, such as <code>// FUNCTION: SPEL 0x0043c070</code>. Other kinds: <code>GLOBAL</code> (a variable) and <code>STUB</code>.</dd>
+
+    <dt id="g-assembly">Assembly</dt>
+    <dd>Machine code written as readable words, one instruction per line: <code>mov eax, ecx</code>.</dd>
+
+    <dt id="g-baseline">Baseline</dt>
+    <dd>The scores of every function on the main branch. A pull request is compared with it, and no function may score lower.</dd>
+
+    <dt id="g-calling-convention">Calling convention</dt>
+    <dd>The agreement on how arguments go to a function and how the result comes back. In C++ here: arguments on the stack, <code>this</code> in <code>ecx</code>, the result in <code>eax</code>. In Delphi the first three go in <code>eax</code>, <code>edx</code> and <code>ecx</code>.</dd>
+
+    <dt id="g-claim">Claim</dt>
+    <dd>Marking on this site that you work on a function, so nobody else starts on the same one.</dd>
+
+    <dt id="g-class">Class</dt>
+    <dd>A type that bundles data (members, in Delphi: fields) with the functions that work on it (methods).</dd>
+
+    <dt id="g-compiler">Compiler</dt>
+    <dd>The program that turns source code into machine code. Here: Visual C++ 6.0 SP3 and Delphi 5.</dd>
+
+    <dt id="g-constructor">Constructor and destructor</dt>
+    <dd>The functions that set up an object when it is made and clean it up when it goes away. They also set the object's vtable pointer.</dd>
+
+    <dt id="g-decompilation">Decompilation</dt>
+    <dd>Writing source code from machine code.</dd>
+
+    <dt id="g-delphi">Delphi</dt>
+    <dd>Borland's version of the Pascal language, with a tool to draw windows and buttons. Davilex made the menu with version 5.</dd>
+
+    <dt id="g-disassembler">Disassembler</dt>
+    <dd>A tool that turns bytes of machine code into assembly.</dd>
+
+    <dt id="g-effective">Effective match</dt>
+    <dd>The same instructions as the original, but with different registers or in a different order. Worth half the points.</dd>
+
+    <dt id="g-function">Function</dt>
+    <dd>A piece of code with a name that can be called. The unit of work here: one annotation, one comparison, one claim.</dd>
+
+    <dt id="g-ghidra">Ghidra</dt>
+    <dd>A free reverse engineering tool that disassembles a program and shows rough C for each function. Use it to understand a function, never as code to copy.</dd>
+
+    <dt id="g-header">Header</dt>
+    <dd>A <code>.h</code> file with the declarations of classes and functions, included by the <code>.cpp</code> files that use them.</dd>
+
+    <dt id="g-hint">Hint</dt>
+    <dd>What this site shows for a function without a name: the source file it came from, or what we think it does.</dd>
+
+    <dt id="g-instruction">Instruction</dt>
+    <dd>One step the processor does, such as moving a value or adding two. One line of assembly.</dd>
+
+    <dt id="g-library">Library code</dt>
+    <dd>Code in the programs that Davilex did not write: the C runtime, Borland's units and DelphiX, a DirectX library for Delphi. It is not counted.</dd>
+
+    <dt id="g-linker">Linker</dt>
+    <dd>The program that joins the object files and libraries into one exe.</dd>
+
+    <dt id="g-machine-code">Machine code</dt>
+    <dd>The bytes the processor runs. What the exe contains.</dd>
+
+    <dt id="g-match">Match</dt>
+    <dd>Our compiled function is the same as the original, apart from the addresses the linker fills in.</dd>
+
+    <dt id="g-matching-decomp">Matching decompilation</dt>
+    <dd>A decompilation whose source compiles to exactly the original bytes, not only to the same behaviour.</dd>
+
+    <dt id="g-member">Member</dt>
+    <dd>A variable that is part of an object, at a fixed offset from its start. Unknown ones are named by offset: <code>m_unk0x38</code>.</dd>
+
+    <dt id="g-object-file">Object file</dt>
+    <dd>The C++ compiler's output for one <code>.cpp</code> file, before linking.</dd>
+
+    <dt id="g-partial">Partial</dt>
+    <dd>A written function that does not match yet. This site calls it "In progress" and shows how close it is as a percentage.</dd>
+
+    <dt id="g-pr">Pull request</dt>
+    <dd>A proposed change on GitHub. The CI builds the game and checks that nothing got worse; a maintainer reviews and merges it.</dd>
+
+    <dt id="g-reccmp">reccmp</dt>
+    <dd>The comparison tool for the C++ programs: it pairs our functions with the original's by their annotations and compares them instruction by instruction. <code>Menu.exe</code> has our own tool, <code>tools/delphi/compare.py</code>.</dd>
+
+    <dt id="g-register">Register</dt>
+    <dd>One of the processor's few built-in storage places, such as <code>eax</code> or <code>esi</code>. Which value the compiler puts in which register is the most common difference left.</dd>
+
+    <dt id="g-regression">Regression</dt>
+    <dd>A function that scores lower after a change than before. Not allowed, even when another function gets better.</dd>
+
+    <dt id="g-relocation">Relocation</dt>
+    <dd>An address inside an instruction, such as a call target or a global variable. The tools compare what it points to, not the number.</dd>
+
+    <dt id="g-sp3">Service pack</dt>
+    <dd>Microsoft's update for its compiler. The game was built with Service Pack 3 of Visual C++ 6.0; other versions give different code.</dd>
+
+    <dt id="g-source">Source code</dt>
+    <dd>The text programmers write: here C++ in <code>.cpp</code> and <code>.h</code> files, and Delphi in <code>.pas</code> files.</dd>
+
+    <dt id="g-stack">Stack</dt>
+    <dd>The memory where a function keeps its arguments, local variables and return address. <code>esp</code> points to its top.</dd>
+
+    <dt id="g-stub">Stub</dt>
+    <dd>A placeholder with the right name and address but no real body yet, marked <code>STUB</code>, so other code can call the function.</dd>
+
+    <dt id="g-this">this and Self</dt>
+    <dd>The object a method was called on: <code>this</code> in C++, where it arrives in <code>ecx</code>, and <code>Self</code> in Delphi, where it arrives in <code>eax</code>.</dd>
+
+    <dt id="g-unit">Unit</dt>
+    <dd>A Delphi source file, <code>.pas</code>. The menu lists its 129 units by name, and every function belongs to exactly one.</dd>
+
+    <dt id="g-vtable">Vtable</dt>
+    <dd>A table of function addresses for a class's virtual functions. Each object of the class starts with a pointer to it, and a call through it picks the right function for the object's real class.</dd>
+  </dl>
+</section>
+</div>
+{% endblock %}

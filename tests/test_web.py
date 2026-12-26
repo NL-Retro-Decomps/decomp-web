@@ -337,3 +337,9 @@ def test_manual_page_has_chapters_and_glossary(client):
     for target in set(re.findall(r'href="#(g-[a-z0-9-]+)"', page.text)):
         assert f'id="{target}"' in page.text, target
     assert '/blob/main/docs/EXAMPLE.md' in page.text
+
+
+def test_no_results_says_how_many_functions_there_are(client):
+    seed(client)
+    total = client.get('/api/summary').json()['game']['functions']
+    assert f'to see all {total}.' in client.get('/functions?q=nothing-has-this-name').text
