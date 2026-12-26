@@ -7,6 +7,10 @@
   <meta name="description" content="{{ game.description }}">
   <link rel="icon" href="/static/favicon-32.png" sizes="32x32" type="image/png">
   <link rel="apple-touch-icon" href="/static/apple-touch-icon.png">
+  {# Early, so the text does not change font, and with it place, while the page loads #}
+  {% for font in ('bungee', 'barlow', 'barlow-semibold', 'barlow-bold') %}
+  <link rel="preload" href="/static/fonts/{{ font }}.woff2" as="font" type="font/woff2" crossorigin>
+  {% endfor %}
   {# The dark colours are separate files: theme decides when they count. #}
   {% set dark_media = {'dark': 'all', 'light': 'not all'}.get(theme, '(prefers-color-scheme: dark)') %}
   <link rel="stylesheet" href="/static/site.css">
@@ -20,7 +24,40 @@
 <body>
   <a class="skip" href="#main">Skip to content</a>
   <header class="hud">
-    {# One grid for the title, the readout, the menu and the account; site.css places them per screen size. #}
+    {# The menu: pages on the left, the account and the light/dark icon on the right. menu.js opens the two small menus. #}
+    <div class="bar">
+      <div class="bar-in">
+        <button class="menu-open" type="button" aria-expanded="false" aria-controls="menu"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M2 4h16M2 10h16M2 16h16"/></svg>Menu</button>
+        {# The number keys follow the links (menu.js), as on a CD menu. #}
+        <nav class="tabs" id="menu" aria-label="Main">
+          {% set tabs = [('/', 'Progress'), ('/functions', 'Functions'), ('/scoreboard', 'Scoreboard'), ('/how', 'How it works'), ('/manual', 'Manual'), ('https://status.retrodecomps.nl/', 'Site status')] %}
+          {% if play_files %}{% set tabs = [('/play', 'Play')] + tabs %}{% endif %}
+          {% for href, name in tabs %}
+          <a href="{{ href }}" data-key="{{ loop.index }}"{% if path == href or (href == '/functions' and path.startswith(href)) %} aria-current="page"{% endif %}><span class="key" aria-hidden="true">{{ loop.index }}</span>{{ name }}</a>
+          {% endfor %}
+        </nav>
+        {% if login %}
+        <details class="account">
+          <summary><img src="{{ avatar(login, size=28) }}" width="28" height="28" alt=""><span class="who">{{ login }}</span></summary>
+          <div class="account-menu">
+            <a href="/functions?claim=mine">My claims</a>
+            {% if is_admin %}<a href="/admin"{% if path == '/admin' %} aria-current="page"{% endif %}>Admin</a>{% endif %}
+            <form method="post" action="/logout">
+              <input type="hidden" name="csrf" value="{{ csrf }}">
+              <button type="submit">Sign out</button>
+            </form>
+          </div>
+        </details>
+        {% elif settings.login_enabled %}
+        <a class="signin" href="/login?next={{ full_path | urlencode }}">Sign in<span class="with"> with GitHub</span></a>
+        {% endif %}
+        {# The icon is the mode it switches to: site-dark.css swaps them. theme.js does the switching. #}
+        <button class="theme" type="button" aria-label="Switch between light and dark mode">
+          <svg class="sun" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4.5"/><path d="M12 1.5v3M12 19.5v3M1.5 12h3M19.5 12h3M4.6 4.6l2.1 2.1M17.3 17.3l2.1 2.1M4.6 19.4l2.1-2.1M17.3 6.7l2.1-2.1"/></svg>
+          <svg class="moon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20.5 14.6A9 9 0 0 1 9.4 3.5a9 9 0 1 0 11.1 11.1z"/></svg>
+        </button>
+      </div>
+    </div>
     <div class="hud-grid">
       <div class="id">
         {% include 'cover.html' %}
@@ -45,28 +82,6 @@
         <p class="ro-wait">No build of main has reported yet</p>
       </div>
       {% endif %}
-      {# Numbered like a CD menu; menu.js makes the number keys follow the links. #}
-      <nav class="tabs" aria-label="Main">
-        {% set tabs = [('/', 'Progress'), ('/functions', 'Functions'), ('/scoreboard', 'Scoreboard'), ('/how', 'How it works'), ('/manual', 'Manual'), ('https://status.retrodecomps.nl/', 'Site status')] %}
-        {% if play_files %}{% set tabs = [('/play', 'Play')] + tabs %}{% endif %}
-        {% for href, name in tabs %}
-        <a href="{{ href }}" data-key="{{ loop.index }}"{% if path == href or (href == '/functions' and path.startswith(href)) %} aria-current="page"{% endif %}><span class="key" aria-hidden="true">{{ loop.index }}</span>{{ name }}</a>
-        {% endfor %}
-        {% if is_admin %}<a href="/admin" {% if path == '/admin' %}aria-current="page"{% endif %}>Admin</a>{% endif %}
-      </nav>
-      <div class="account">
-        {% if login %}
-          <a class="tab me" href="/functions?claim=mine">{{ login }}</a>
-          <form method="post" action="/logout">
-            <input type="hidden" name="csrf" value="{{ csrf }}">
-            <button class="tab" type="submit">Sign out</button>
-          </form>
-        {% elif settings.login_enabled %}
-          <a class="tab signin" href="/login?next={{ full_path | urlencode }}">Sign in with GitHub</a>
-        {% endif %}
-        {# theme.js shows it and says which mode it switches to #}
-        <button class="tab theme" type="button" hidden>Dark mode</button>
-      </div>
     </div>
     <div class="canal">
       {% include 'scene.html' %}

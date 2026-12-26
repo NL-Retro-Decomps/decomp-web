@@ -36,16 +36,76 @@
   }
 
   function load() {
-    say('Loading the map…');
+    // The dark city stands there while the map loads, so the list below it stays in its place.
+    const count = Number(city.dataset.count);
+    if (count) { city.setAttribute('aria-busy', 'true'); draw(count); note.hidden = true; } else { say('Loading the map…'); }
     fetch(city.dataset.src, { headers: { Accept: 'application/json' } })
       .then((r) => { if (!r.ok) throw new Error(r.status); return r.json(); })
       .then(build)
-      .catch(() => say('The map did not load. The list below has the same functions.', true));
+      .catch(() => { city.hidden = true; say('The map did not load. The list below has the same functions.', true); });
+  }
+
+  let houseStart = [];
+  let houseCols = [];
+  let houses = [];
+
+  // The houses with their windows. Without a status every window is dark.
+  function draw(N, status, hit) {
+    houseStart = [];
+    houseCols = [];
+    let html = '';
+    for (let i = 0, h = 0; i < N; h++) {
+      const cols = COLS[h % COLS.length];
+      const count = Math.min(cols * ROWS[(h * 3) % ROWS.length], N - i);
+      let windows = '';
+      let any = false;
+      for (let k = i; k < i + count; k++) {
+        const s = status ? status[k] : 't';
+        let cls = s === 'm' || s === 'e' || s === 'p' ? s : '';
+        if (hit && hit(k)) { cls += cls ? ' hit' : 'hit'; any = true; }
+        windows += cls ? '<i class="' + cls + '"></i>' : '<i></i>';
+      }
+      html += '<div class="house f' + FACADES[h % FACADES.length] + ' g-' + GABLES[(h * 5) % GABLES.length] +
+        (any ? ' has-hit' : '') + '" style="--cols:' + cols + '"><div class="gable"></div><div class="facade">' +
+        windows + '</div></div>';
+      houseStart.push(i);
+      houseCols.push(cols);
+      i += count;
+    }
+    city.innerHTML = html;
+    city.hidden = false;
+    houses = Array.from(city.children);
+    houses.forEach((house, h) => { house.dataset.start = houseStart[h]; });
+    layout();
+  }
+
+  // Spread the houses over rows of equal length, so the city ends in a
+  // straight edge instead of a last row with a few houses on it.
+  function layout() {
+    city.querySelectorAll('.br').forEach((b) => b.remove());
+    const gap = parseFloat(getComputedStyle(city).columnGap) || 0;
+    const widths = houses.map((h) => h.offsetWidth + gap);
+    const total = widths.reduce((a, b) => a + b, 0);
+    const room = Math.max(city.clientWidth - Math.max(...widths), 1);
+    const rows = Math.max(1, Math.ceil(total / room));
+    const target = total / rows;
+    let cum = 0;
+    let row = 0;
+    houses.forEach((h, k) => {
+      const r = Math.min(rows - 1, Math.floor((cum + widths[k] / 2) / target));
+      if (r > row) {
+        const br = document.createElement('span');
+        br.className = 'br';
+        city.insertBefore(br, h);
+        row = r;
+      }
+      cum += widths[k];
+    });
   }
 
   function build(D) {
     const N = D.status ? D.status.length : 0;
-    if (!N) { say('No functions yet. The map fills after the first build of main reports to this site.'); return; }
+    if (!N) { city.hidden = true; say('No functions yet. The map fills after the first build of main reports to this site.'); return; }
     const addr = new Array(N);
     for (let i = 0, a = D.base; i < N; i++) { a += D.step[i]; addr[i] = a; }
 
@@ -63,61 +123,16 @@
       }
     }
 
-    const houseStart = [];
-    const houseCols = [];
-    let html = '';
-    for (let i = 0, h = 0; i < N; h++) {
-      const cols = COLS[h % COLS.length];
-      const count = Math.min(cols * ROWS[(h * 3) % ROWS.length], N - i);
-      let windows = '';
-      let any = false;
-      for (let k = i; k < i + count; k++) {
-        const s = D.status[k];
-        let cls = s === 'm' || s === 'e' || s === 'p' ? s : '';
-        if (hit && hit(k)) { cls += cls ? ' hit' : 'hit'; any = true; }
-        windows += cls ? '<i class="' + cls + '"></i>' : '<i></i>';
-      }
-      html += '<div class="house f' + FACADES[h % FACADES.length] + ' g-' + GABLES[(h * 5) % GABLES.length] +
-        (any ? ' has-hit' : '') + '" style="--cols:' + cols + '"><div class="gable"></div><div class="facade">' +
-        windows + '</div></div>';
-      houseStart.push(i);
-      houseCols.push(cols);
-      i += count;
-    }
-    city.innerHTML = html;
+    draw(N, D.status, hit);
+    city.removeAttribute('aria-busy');
     city.classList.toggle('filtering', !!hit);
     if (stale) say('A new build of main reported while this page loaded. Reload the page to light up the functions that pass your filters.');
     else note.hidden = true;
     city.hidden = false;
 
-    const houses = Array.from(city.children);
-    houses.forEach((house, h) => { house.dataset.start = houseStart[h]; });
     const windows = city.getElementsByTagName('i');
 
-    // Spread the houses over rows of equal length, so the city ends in a
-    // straight edge instead of a last row with a few houses on it.
-    function layout() {
-      city.querySelectorAll('.br').forEach((b) => b.remove());
-      const gap = parseFloat(getComputedStyle(city).columnGap) || 0;
-      const widths = houses.map((h) => h.offsetWidth + gap);
-      const total = widths.reduce((a, b) => a + b, 0);
-      const room = Math.max(city.clientWidth - Math.max(...widths), 1);
-      const rows = Math.max(1, Math.ceil(total / room));
-      const target = total / rows;
-      let cum = 0;
-      let row = 0;
-      houses.forEach((h, k) => {
-        const r = Math.min(rows - 1, Math.floor((cum + widths[k] / 2) / target));
-        if (r > row) {
-          const br = document.createElement('span');
-          br.className = 'br';
-          city.insertBefore(br, h);
-          row = r;
-        }
-        cum += widths[k];
-      });
-    }
-    let laidOutAt = 0;
+    let laidOutAt = city.clientWidth;
     new ResizeObserver(() => {
       if (city.clientWidth === laidOutAt) return;
       laidOutAt = city.clientWidth;

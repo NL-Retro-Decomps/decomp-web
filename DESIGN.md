@@ -6,21 +6,24 @@ matches the hub at retrodecomps.nl, so the two read as one family. The race
 parts stay: the boat on the canal, the checkpoints, the timing tower and the
 lit-windows city map on the functions page. Earlier choices still hold: the
 game's colours and feel, drawn by us rather than taken from the game files
-(2026-11-28), and light and dark following the system, with a button to choose the other (`static/theme.js`, 2026-12-26). Claude proposed the
+(2026-11-28), and light and dark following the system, with a sun or moon icon to choose the other (`static/theme.js`, 2026-12-26). Claude proposed the
 concrete values below. Change anything here and the pages follow.
 
 Dial: ENERGY 3 / RHYTHM 2 / MOTION 2
 
 ## Identity
 
-- **Theme:** the game's CD menu. The title band is the sky over the canal: late afternoon in light mode, night in dark mode with the windows lit. The title, the box cover, the matched share in a small window and the numbered menu sit in that sky; the canal houses and the bridge stand against it, and the race runs on the water below.
-- **Motif:** the bevel, light on the top and left edges and dark on the bottom and right, the button language of CD menus of the time. It is on the menu, the buttons, the panels and the input fields, and panels cast a hard shadow like a window on the menu. Nothing else is decorated.
-- **Menu:** numbered buttons: 1 Play, 2 Progress, 3 Functions, 4 Scoreboard, 5 How it works, 6 Manual, 7 Site status. Without the browser version in the image there is no Play, and the others move down one. The source on GitHub is linked from the footer (since 2026-12-20, when the manual took its place). The number keys follow them (`static/menu.js`), except while typing or with a modifier key held. The current page is orange. The buttons share the row equally, so the menu runs from the cover's left edge to the readout's right edge: one row on wide screens, three columns below 75rem, two on phones. Sign-in sits under the readout on desktop, beside it on tablets and below the menu on phones.
+- **Theme:** the game's CD menu. The title band is the sky over the canal: late afternoon in light mode, night in dark mode with the windows lit. The menu bar runs along the top; the title, the box cover and the matched share in a small window sit in that sky; the canal houses and the bridge stand against it, and the race runs on the water below.
+- **Motif:** the bevel, light on the top and left edges and dark on the bottom and right, the button language of CD menus of the time. It is on the buttons, the panels and the input fields, and panels cast a hard shadow like a window on the menu. Nothing else is decorated.
+- **Menu:** one slim bar across the top (the owner found the earlier separate bevelled buttons cluttered, 2026-12-26). Flat links with a small number: 1 Play, 2 Progress, 3 Functions, 4 Scoreboard, 5 How it works, 6 Manual, 7 Site status. Without the browser version in the image there is no Play, and the others move down one. Only the current page has a colour, orange. The number keys follow the links (`static/menu.js`), except while typing or with a modifier key held. The source on GitHub is linked from the footer.
+- **Account and mode:** on the right of the bar. The avatar and name open a small menu with My claims, Admin (for admins) and Sign out. A sun or a moon switches to light or dark. Below 70rem the links go behind a Menu button; the account and the icon stay in view.
 - **Cover:** the game's box cover sits beside the title on every page, because the owner asked for it (2026-11-29). It is the only game artwork on the site: a photo of the CD case front, straightened and cropped, credited to Davilex in the footer.
 - **Canal:** the scene from `tools/scenes/grachtenracer.py`: gabled houses, a humped bridge with an iron railing, lit windows. Every shape in it is our own drawing. No game files, screenshots or music are on the site, so the footer's "no game files are hosted here" stays true.
 - **Progress:** on the home page the water becomes a race track. A red-and-white speedboat sits at the matched plus effective share of the game code. A checkpoint marks every 10%, and the checkered flag is 100%. The panel below shows the distance to the next checkpoint.
 - **Results:** the home page reads like race results: the next checkpoint, a timing tower with the top five (plus an open slot while there are fewer than five), the latest finishes as a lap table, the chart and the steps to enter.
 - **Title:** set in Bungee capitals with a hard orange shadow, like the extruded logos on CD menus. There is no separate logo.
+
+- **Nothing jumps:** the menu, the title and the start of the content are in the same place on every page (`--band` in `site.css` gives the water one height), and nothing moves while a page loads: fonts are preloaded and kept by the browser, and the map shows its dark houses until the data is there.
 
 ## The map on the functions page
 
@@ -67,8 +70,8 @@ Every 10% checkpoint of the matched bytes (the same count as the "Next checkpoin
 | ink | `#1a1530` | `#f1efe8` | text |
 | muted | `#4c4658` | `#b8b6c9` | secondary text |
 | link | `#24358a` | `#aebcff` | links |
-| button | `#1f2a55` | `#25316a` | menu and buttons, with a lighter top-left and darker bottom-right edge |
-| **accent** | `#ff7a1a` | `#ff7a1a` | the current menu item, sign-in, the title's shadow |
+| button | `#1f2a55` | `#25316a` | the menu bar, and buttons with a lighter top-left and darker bottom-right edge |
+| **accent** | `#ff7a1a` | `#ff7a1a` | the current menu item, the title's shadow |
 | matched | `#b56f00` | `#d28a24` | matched code, the chart line, the checkpoint bar |
 | effective | `#008a7c` | `#25b5a2` | effective code |
 
@@ -88,8 +91,8 @@ Checks, run on a local copy with the real progress file and on an empty site:
 
 ## Type
 
-- **Bungee** for the title, headings, the menu and the large numbers: chunky signage capitals like the CD menus of the time.
-- **Barlow** for text, labels, buttons and numbers in tables: a plain grotesque close to Dutch road-sign lettering, with figures that line up.
+- **Bungee** for the title, headings and the large numbers: chunky signage capitals like the CD menus of the time.
+- **Barlow** for text, the menu, labels, buttons and numbers in tables: a plain grotesque close to Dutch road-sign lettering, with figures that line up.
 - **Monospace** only for addresses and hex, where digits must line up.
 - Both fonts are under the SIL Open Font License 1.1 and are served by the site itself, so no request goes to a font service. `tools/subset_fonts.py` makes the four WOFF2 files from the upstream files, keeping Latin characters. The license texts are next to the fonts.
 

@@ -354,3 +354,11 @@ def test_the_page_comes_in_the_chosen_mode(client, cookie, media):
     page = client.get('/', headers=headers).text
     assert f'href="/static/site-dark.css" media="{media}"' in page
     assert '<script>' not in page
+
+
+def test_the_account_menu_is_for_who_signed_in(client, github):
+    assert 'class="signin"' in client.get('/').text and 'action="/logout"' not in client.get('/').text
+    sign_in(client, github)
+    page = client.get('/').text
+    assert 'class="signin"' not in page and 'action="/logout"' in page and '>My claims</a>' in page
+    assert 'href="/admin"' not in page

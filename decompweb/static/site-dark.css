@@ -49,3 +49,5 @@
   --city-canal: #1b2b33;
   --city-quay: #3b3a2f;
 }
+.theme .sun { display: block; }
+.theme .moon { display: none; }

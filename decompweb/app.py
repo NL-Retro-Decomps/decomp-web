@@ -200,8 +200,10 @@ class GameFiles(StaticFiles):
 
     def file_response(self, *args, **kwargs):
         # Browsers ask whether a file changed (a 304 when not), so a new version of the site never shows with old styles.
+        # Not for fonts: asking first shows every page in another font for a moment. A new font needs a new name.
         response = super().file_response(*args, **kwargs)
-        response.headers['Cache-Control'] = 'no-cache'
+        font = str(args[0] if args else kwargs['full_path']).endswith('.woff2')
+        response.headers['Cache-Control'] = 'public, max-age=31536000' if font else 'no-cache'
         return response
 
 

@@ -1,9 +1,9 @@
-/* Grachten Racer decomp. Direction and tokens: web/DESIGN.md
+/* Grachten Racer decomp. Direction and tokens: DESIGN.md
    "Autorun": the site as the menu that opened when the game CD went in,
    in the same family as the hub at retrodecomps.nl. The title band is the canal
-   at dusk (night in dark mode); menus, buttons and panels are bevelled like CD
+   at dusk (night in dark mode); buttons and panels are bevelled like CD
    menus of the time, and panels cast a hard shadow like a window on that menu.
-   Motif: the bevel (light top-left, dark bottom-right) and the numbered menu. */
+   Motif: the bevel (light top-left, dark bottom-right) and the numbered menu bar. */
 
 @font-face { font-family: "Bungee"; src: url(/static/fonts/bungee.woff2) format("woff2"); font-display: swap; }
 @font-face { font-family: "Barlow"; src: url(/static/fonts/barlow.woff2) format("woff2"); font-weight: 400; font-display: swap; }
@@ -78,12 +78,15 @@
   --mono: ui-monospace, "Cascadia Mono", "DejaVu Sans Mono", Menlo, Consolas, monospace;
   --bevel: 3px;
   --width: 76rem;
+  --band: 68px;            /* the water: as high on every page as the race on the home page, so nothing jumps */
 }
 
 *, *::before, *::after { box-sizing: border-box; }
 /* Components set their own display; hidden must still hide them. */
 [hidden] { display: none !important; }
-html { -webkit-text-size-adjust: 100%; }
+/* The room for the scrollbar stays on short pages, so the page does not move sideways between them. */
+html { -webkit-text-size-adjust: 100%; scrollbar-gutter: stable; }
+html.playing { scrollbar-gutter: auto; }
 body { margin: 0; background: var(--page); color: var(--ink); font: 400 17px/1.55 var(--text); }
 a { color: var(--link); text-underline-offset: 2px; }
 a:hover { text-decoration-thickness: 2px; }
@@ -103,29 +106,61 @@ h2 { font: 400 1.3rem/1.2 var(--display); margin: 0 0 1rem; }
 }
 .skip:focus { top: .5rem; }
 
-/* The bevel, shared by menu buttons, buttons and panels. */
-.bevel, .tabs a, .tab, button, .button, .readout {
+/* The bevel, shared by buttons and panels. */
+.bevel, button, .button, .readout {
   border: var(--bevel) solid; border-color: var(--button-hi) var(--button-lo) var(--button-lo) var(--button-hi);
 }
+
+/* --- The menu bar ---------------------------------------------------------- */
+
+/* One quiet strip: only the current page has a colour of its own. */
+.bar { position: relative; z-index: 5; background: var(--button); color: var(--on-button); border-bottom: 3px solid var(--button-lo); }
+.bar-in { max-width: var(--width); margin: 0 auto; padding: 0 1rem; display: flex; align-items: stretch; min-height: 48px; }
+.tabs { display: flex; margin: 0 auto 0 -.8rem; }
+.bar a, .bar button, .bar summary {
+  display: flex; align-items: center; gap: .5rem; min-height: 48px; padding: 0 .8rem; border: 0; background: none;
+  color: var(--on-button); font: 600 1rem/1.2 var(--text); text-decoration: none; white-space: nowrap; cursor: pointer;
+}
+.bar a:hover, .bar button:hover, .bar summary:hover, .account[open] summary { background: var(--button-hover); text-decoration: none; }
+.bar :focus-visible { outline-color: var(--accent); outline-offset: -3px; }
+.bar a[aria-current="page"] { background: var(--accent); color: var(--on-accent); }
+.bar a[aria-current="page"]:focus-visible { outline-color: var(--on-accent); }
+.bar svg { width: 1.35rem; height: 1.35rem; flex: none; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.tabs .key { font-size: .8rem; font-weight: 400; opacity: .75; font-variant-numeric: tabular-nums; }
+.tabs a[aria-current="page"] .key { opacity: 1; }
+.menu-open { display: none !important; }
+.bar .signin { gap: .25rem; }
+.theme { justify-content: center; width: 48px; padding: 0 !important; margin-right: -.8rem; }
+.theme .sun { display: none; }
+@media (scripting: none) { .theme { display: none !important; } }
+.account { position: relative; }
+.account summary { list-style: none; }
+.account summary::-webkit-details-marker { display: none; }
+.account summary::after { content: ""; width: .45rem; height: .45rem; margin: -.25rem .1rem 0; border: solid currentColor; border-width: 0 2px 2px 0; transform: rotate(45deg); }
+.account[open] summary::after { margin-top: .25rem; transform: rotate(225deg); }
+.account img { display: block; border-radius: 50%; background: var(--button-lo); }
+.who { max-width: 11rem; overflow: hidden; text-overflow: ellipsis; }
+.account-menu {
+  position: absolute; right: 0; top: 100%; min-width: max(100%, 11rem); background: var(--button);
+  border: 3px solid var(--button-lo); border-top: 0; box-shadow: .4rem .4rem 0 var(--drop);
+}
+.account-menu form { margin: 0; }
+.account-menu button { width: 100%; justify-content: flex-start; }
 
 /* --- The title band: the canal at dusk ------------------------------------ */
 
 .hud {
-  color: var(--on-sky); overflow: hidden;
+  color: var(--on-sky); overflow-x: clip; /* the account menu may hang over the canal */
   background: linear-gradient(var(--sky-top), var(--sky-mid) 70%, var(--sky-low));
 }
-/* Desktop: the title on the left; the readout with the account under it on the
-   right; the menu as one row across the full width, edge to edge with both. */
+/* Desktop: the title on the left, the readout on the right. */
 .hud-grid {
   max-width: var(--width); margin: 0 auto; padding: 28px 1rem 24px;
   display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: .75rem 2rem;
-  grid-template-areas: "id readout" "id account" "tabs tabs";
+  grid-template-areas: "id readout";
 }
 .id { grid-area: id; }
 .readout { grid-area: readout; }
-.tabs { grid-area: tabs; margin-top: .5rem; }
-.account { grid-area: account; }
-.account:empty { display: none; }
 /* The game's box cover beside the title: the only game artwork on the site (see DESIGN.md). */
 .id { display: flex; align-items: center; gap: 1.25rem; min-width: 0; }
 .id-text { min-width: 0; }
@@ -140,7 +175,7 @@ h2 { font: 400 1.3rem/1.2 var(--display); margin: 0 0 1rem; }
 
 /* The readout is a small window on the menu: the matched share */
 .readout {
-  align-self: end; padding: .8rem 1.1rem .9rem; min-width: 15rem;
+  padding: .8rem 1.1rem .9rem; min-width: 15rem;
   background: var(--panel); color: var(--ink); border-color: var(--line) var(--button-lo) var(--button-lo) var(--line);
   box-shadow: .4rem .4rem 0 var(--drop);
 }
@@ -153,31 +188,6 @@ h2 { font: 400 1.3rem/1.2 var(--display); margin: 0 0 1rem; }
 .ro-stats dd span { color: var(--muted); font-weight: 400; }
 .ro-wait { font: 700 1.2rem/1.3 var(--hudf); max-width: 15rem; text-wrap: balance; }
 
-/* The numbered menu */
-/* Every button gets an equal share of the row, so the menu lines up with the cover and the readout. */
-.tabs { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(max-content, 1fr); gap: .55rem; }
-.account { display: flex; flex-wrap: wrap; align-self: start; gap: .55rem; }
-.account > * { flex: 1 1 auto; min-width: 0; }
-.account form { margin: 0; display: flex; flex: none; }
-.account .tab { width: 100%; justify-content: center; white-space: nowrap; }
-.account .me { display: block; overflow: hidden; text-overflow: ellipsis; text-align: center; line-height: 36px; }
-.tabs a, .tab {
-  display: inline-flex; align-items: center; gap: .6rem; min-width: 0; min-height: 46px; padding: .3rem .9rem .3rem .4rem;
-  background: var(--button); color: var(--on-button); text-decoration: none; cursor: pointer;
-  font: 400 .95rem/1 var(--display); text-transform: uppercase;
-}
-.tab { padding-left: .9rem; }
-.tabs .key {
-  display: inline-grid; place-items: center; width: 1.8rem; height: 1.8rem; flex: none;
-  background: var(--button-lo); color: var(--on-button); font-size: .85rem;
-}
-.tabs a:hover, .tab:hover { background: var(--button-hover); text-decoration: underline; text-underline-offset: .2em; }
-.tabs a:active, .tab:active { border-color: var(--button-lo) var(--button-hi) var(--button-hi) var(--button-lo); }
-.tabs a[aria-current="page"] { background: var(--accent); color: var(--on-accent); text-decoration: none; }
-.tabs a[aria-current="page"] .key { background: var(--on-accent); color: var(--accent); }
-.tab.signin { background: var(--accent); color: var(--on-accent); }
-.tab.signin:hover { filter: brightness(1.08); }
-
 /* The canal: houses against the sky, the race on the water */
 .canal { position: relative; }
 .skyline { display: block; width: 100%; height: 120px; }
@@ -189,13 +199,13 @@ h2 { font: 400 1.3rem/1.2 var(--display); margin: 0 0 1rem; }
 .skyline .railing { fill: none; stroke: var(--bridge); stroke-width: 1.6; }
 .skyline .lantern { fill: var(--house-win); }
 .water {
-  height: 18px; border-top: 3px solid var(--button-lo);
+  height: var(--band); border-top: 3px solid var(--button-lo);
   background: url(/static/ripples.svg) repeat-x 0 50% / 120px 24px, var(--water);
 }
 .track {
   --hud-gold: #ffb347; --hud-muted: #b8b6c9; /* the water is dark in both modes, so its names and numbers are light */
   display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 1rem;
-  height: 68px; padding: 0 max(1rem, calc((100% - var(--width)) / 2 + 1rem));
+  height: var(--band); padding: 0 max(1rem, calc((100% - var(--width)) / 2 + 1rem));
   background: url(/static/ripples.svg) repeat-x 0 70% / 120px 24px, var(--water);
   border-top: 3px solid var(--button-lo);
 }
@@ -555,16 +565,22 @@ footer.site p { max-width: 52rem; }
   @keyframes fill-in { from { width: 0; } }
 }
 
-/* Too narrow for one row: the menu becomes three columns of two. */
-@media (max-width: 75rem) {
-  .tabs { grid-auto-flow: row; grid-template-columns: repeat(3, minmax(0, 1fr)); }
-  .tabs a { line-height: 1.15; }
+/* Too narrow for one row: the pages go behind the Menu button. */
+@media (max-width: 70rem) {
+  .bar-in { flex-wrap: wrap; }
+  .menu-open { display: flex !important; margin: 0 auto 0 -.8rem; }
+  .tabs { display: none; order: 9; flex: 1 0 100%; margin: 0 -1rem; border-top: 1px solid var(--button-hi); }
+  .menu-open[aria-expanded="true"] ~ .tabs { display: grid; grid-template-columns: repeat(auto-fit, minmax(11rem, 1fr)); }
+  .tabs a { padding: 0 1rem; }
+  .tabs .key { display: none; }
+}
+@media (max-width: 70rem) and (scripting: none) {
+  .menu-open { display: none !important; }
+  .tabs { display: flex; flex-wrap: wrap; }
 }
 @media (max-width: 64rem) {
-  /* Tablet: the title across the top, the readout and the account side by side under it. */
-  .hud-grid { grid-template-areas: "id id" "readout account" "tabs tabs"; gap: 1rem 1rem; }
-  .readout { align-self: stretch; }
-  .account { flex-direction: column; align-self: end; }
+  /* Tablet: the readout under the title. */
+  .hud-grid { grid-template-columns: minmax(0, 1fr); grid-template-areas: "id" "readout"; gap: 1rem; }
   .title { font-size: clamp(2rem, 6vw, 3.6rem); }
   .cover { width: 104px; height: 104px; }
   /* The readout moves under the title: the number beside its counts. */
@@ -580,13 +596,9 @@ footer.site p { max-width: 52rem; }
 }
 @media (max-width: 40rem) {
   body { font-size: 16px; }
-  /* Phone: one column; the menu, then the account. */
-  .hud-grid {
-    padding: 20px 1rem 16px; gap: .75rem;
-    grid-template-columns: minmax(0, 1fr); grid-template-areas: "id" "readout" "tabs" "account";
-  }
-  .tabs { margin-top: .25rem; }
-  .account { flex-direction: row; align-self: stretch; }
+  .hud-grid { padding: 20px 1rem 16px; gap: .75rem; }
+  .signin .with { display: none; }
+  .who { max-width: 7rem; }
   .title { font-size: 1.85rem; }
   .id { gap: .8rem; }
   .cover { width: 68px; height: 68px; }
@@ -596,13 +608,7 @@ footer.site p { max-width: 52rem; }
   .ro-stats { flex-direction: column; gap: 0; }
   .ro-stats div { display: flex; gap: .4rem; align-items: baseline; }
   .ro-stats dd { font-size: 1rem; }
-  /* The menu becomes a block of buttons, two per row; an odd last one takes the full row. */
-  .tabs { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .45rem; }
-  .tabs a:last-child:nth-child(odd) { grid-column: 1 / -1; }
   .pair { grid-template-columns: minmax(0, 1fr); }
-  .tabs a { font-size: .8rem; padding-right: .5rem; gap: .45rem; }
-  .account { gap: .45rem; }
-  .tab { font-size: .8rem; }
   .skyline { height: 72px; }
   .cp:not(.half) b { display: none; }
   .cp-line .sep { display: none; }
@@ -622,12 +628,12 @@ footer.site p { max-width: 52rem; }
 }
 @media (forced-colors: active) {
   .trail, .cp-fill, .pos, .city i, .city-legend i { forced-color-adjust: none; }
-  .tabs a[aria-current="page"] { border-width: 5px; }
+  .bar a[aria-current="page"] { border-bottom: 5px solid; }
   .status.s-matched, .status.s-effective { box-shadow: none; border-width: 2px; }
 }
 
 /* --- Milestones (static/milestones.js) -------------------------------------- */
-.ms-head { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: .5rem 1rem; }
+.ms-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .5rem 1rem; }
 .ms-list { list-style: none; margin: 0 0 1rem; padding: 0; max-width: 52rem; }
 .ms-list li { padding: .7rem 0; border-bottom: 1px solid var(--line); }
 .ms-list p { margin: 0; }
@@ -689,7 +695,7 @@ footer.site p { max-width: 52rem; }
   .ms-name { font-size: .7rem; }
 }
 @media (prefers-reduced-motion: reduce) { .ms-dancers, .ms-dancer { animation-duration: 1.2s; } }
-.ms-controls { display: flex; flex-wrap: wrap; gap: .25rem 1rem; }
+.ms-controls { display: flex; flex-wrap: wrap; gap: .25rem 1rem; min-width: 15rem; min-height: 44px; } /* room for the two switches before milestones.js adds them */
 
 /* the simulator's dev panel (python -m grachtenweb sim), above the fireworks and the dancers */
 .ms-panel {
