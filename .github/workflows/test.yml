@@ -1,0 +1,29 @@
+name: Tests
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: test-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  test:
+    # GitHub's own runner, so pull requests from forks can be tested too: nothing here
+    # needs the game, the compilers or a secret.
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      # The test stage runs pytest while the image builds, so a failing test fails the build.
+      - name: Build and test
+        run: docker build --pull --target test .
+      - name: Build the site image
+        run: docker build --target app .
