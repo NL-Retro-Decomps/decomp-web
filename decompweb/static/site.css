@@ -78,12 +78,15 @@
   --mono: ui-monospace, "Cascadia Mono", "DejaVu Sans Mono", Menlo, Consolas, monospace;
   --bevel: 3px;
   --width: 76rem;
+  --band: 68px;            /* the water: as high on every page as the race on the home page, so nothing jumps */
 }
 
 *, *::before, *::after { box-sizing: border-box; }
 /* Components set their own display; hidden must still hide them. */
 [hidden] { display: none !important; }
-html { -webkit-text-size-adjust: 100%; }
+/* The room for the scrollbar stays on short pages, so the page does not move sideways between them. */
+html { -webkit-text-size-adjust: 100%; scrollbar-gutter: stable; }
+html.playing { scrollbar-gutter: auto; }
 body { margin: 0; background: var(--page); color: var(--ink); font: 400 17px/1.55 var(--text); }
 a { color: var(--link); text-underline-offset: 2px; }
 a:hover { text-decoration-thickness: 2px; }
@@ -126,8 +129,10 @@ h2 { font: 400 1.3rem/1.2 var(--display); margin: 0 0 1rem; }
 .tabs .key { font-size: .8rem; font-weight: 400; opacity: .75; font-variant-numeric: tabular-nums; }
 .tabs a[aria-current="page"] .key { opacity: 1; }
 .menu-open { display: none !important; }
+.bar .signin { gap: .25rem; }
 .theme { justify-content: center; width: 48px; padding: 0 !important; margin-right: -.8rem; }
-.theme[data-to="light"] .moon, .theme[data-to="dark"] .sun { display: none; }
+.theme .sun { display: none; }
+@media (scripting: none) { .theme { display: none !important; } }
 .account { position: relative; }
 .account summary { list-style: none; }
 .account summary::-webkit-details-marker { display: none; }
@@ -194,13 +199,13 @@ h2 { font: 400 1.3rem/1.2 var(--display); margin: 0 0 1rem; }
 .skyline .railing { fill: none; stroke: var(--bridge); stroke-width: 1.6; }
 .skyline .lantern { fill: var(--house-win); }
 .water {
-  height: 18px; border-top: 3px solid var(--button-lo);
+  height: var(--band); border-top: 3px solid var(--button-lo);
   background: url(/static/ripples.svg) repeat-x 0 50% / 120px 24px, var(--water);
 }
 .track {
   --hud-gold: #ffb347; --hud-muted: #b8b6c9; /* the water is dark in both modes, so its names and numbers are light */
   display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 1rem;
-  height: 68px; padding: 0 max(1rem, calc((100% - var(--width)) / 2 + 1rem));
+  height: var(--band); padding: 0 max(1rem, calc((100% - var(--width)) / 2 + 1rem));
   background: url(/static/ripples.svg) repeat-x 0 70% / 120px 24px, var(--water);
   border-top: 3px solid var(--button-lo);
 }
@@ -628,7 +633,7 @@ footer.site p { max-width: 52rem; }
 }
 
 /* --- Milestones (static/milestones.js) -------------------------------------- */
-.ms-head { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: .5rem 1rem; }
+.ms-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .5rem 1rem; }
 .ms-list { list-style: none; margin: 0 0 1rem; padding: 0; max-width: 52rem; }
 .ms-list li { padding: .7rem 0; border-bottom: 1px solid var(--line); }
 .ms-list p { margin: 0; }
@@ -690,7 +695,7 @@ footer.site p { max-width: 52rem; }
   .ms-name { font-size: .7rem; }
 }
 @media (prefers-reduced-motion: reduce) { .ms-dancers, .ms-dancer { animation-duration: 1.2s; } }
-.ms-controls { display: flex; flex-wrap: wrap; gap: .25rem 1rem; }
+.ms-controls { display: flex; flex-wrap: wrap; gap: .25rem 1rem; min-width: 15rem; min-height: 44px; } /* room for the two switches before milestones.js adds them */
 
 /* the simulator's dev panel (python -m grachtenweb sim), above the fireworks and the dancers */
 .ms-panel {

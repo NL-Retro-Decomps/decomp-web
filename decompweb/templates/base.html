@@ -7,6 +7,10 @@
   <meta name="description" content="{{ game.description }}">
   <link rel="icon" href="/static/favicon-32.png" sizes="32x32" type="image/png">
   <link rel="apple-touch-icon" href="/static/apple-touch-icon.png">
+  {# Early, so the text does not change font, and with it place, while the page loads #}
+  {% for font in ('bungee', 'barlow', 'barlow-semibold', 'barlow-bold') %}
+  <link rel="preload" href="/static/fonts/{{ font }}.woff2" as="font" type="font/woff2" crossorigin>
+  {% endfor %}
   {# The dark colours are separate files: theme decides when they count. #}
   {% set dark_media = {'dark': 'all', 'light': 'not all'}.get(theme, '(prefers-color-scheme: dark)') %}
   <link rel="stylesheet" href="/static/site.css">
@@ -47,8 +51,8 @@
         {% elif settings.login_enabled %}
         <a class="signin" href="/login?next={{ full_path | urlencode }}">Sign in<span class="with"> with GitHub</span></a>
         {% endif %}
-        {# theme.js shows it, with the icon of the mode it switches to #}
-        <button class="theme" type="button" hidden>
+        {# The icon is the mode it switches to: site-dark.css swaps them. theme.js does the switching. #}
+        <button class="theme" type="button" aria-label="Switch between light and dark mode">
           <svg class="sun" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4.5"/><path d="M12 1.5v3M12 19.5v3M1.5 12h3M19.5 12h3M4.6 4.6l2.1 2.1M17.3 17.3l2.1 2.1M4.6 19.4l2.1-2.1M17.3 6.7l2.1-2.1"/></svg>
           <svg class="moon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20.5 14.6A9 9 0 0 1 9.4 3.5a9 9 0 1 0 11.1 11.1z"/></svg>
         </button>

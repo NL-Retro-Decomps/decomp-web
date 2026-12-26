@@ -24,6 +24,7 @@
   --sky-low: #fbe7bd;
   --on-sky: #14204a;
   --on-sky-muted: #2a3966;
+  --band: 84px;
   --water: #3a3f4a;         /* here it is the road */
   --water-line: #8b919d;
   /* Standings, the hotel map and the chart's label: by day here, by night in theme-dark.css */
@@ -78,7 +79,7 @@
 .water, .track { background: var(--water); border-top-color: #20242d; }
 .water { background: repeating-linear-gradient(90deg, #d9d6c8 0 26px, transparent 26px 60px) 0 50% / 100% 2px no-repeat, var(--water); }
 /* The road is dark in both modes, so the names and numbers on it are light in both. */
-.track { height: 84px; align-content: center; --hud-gold: #ffb84a; --hud-muted: #b9c2df; }
+.track { align-content: center; --hud-gold: #ffb84a; --hud-muted: #b9c2df; }
 .lane { margin-top: 4px; }
 .start, .end { white-space: nowrap; }
 .stop {

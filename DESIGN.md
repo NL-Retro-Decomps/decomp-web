@@ -23,6 +23,8 @@ Dial: ENERGY 3 / RHYTHM 2 / MOTION 2
 - **Results:** the home page reads like race results: the next checkpoint, a timing tower with the top five (plus an open slot while there are fewer than five), the latest finishes as a lap table, the chart and the steps to enter.
 - **Title:** set in Bungee capitals with a hard orange shadow, like the extruded logos on CD menus. There is no separate logo.
 
+- **Nothing jumps:** the menu, the title and the start of the content are in the same place on every page (`--band` in `site.css` gives the water one height), and nothing moves while a page loads: fonts are preloaded and kept by the browser, and the map shows its dark houses until the data is there.
+
 ## The map on the functions page
 
 Every game function is one window, in address order from the top left to the

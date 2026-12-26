@@ -49,3 +49,5 @@ def test_browsers_check_static_files_for_a_new_version(tmp_path):
         assert first.headers['cache-control'] == 'no-cache'
         again = client.get('/static/site.css', headers={'If-None-Match': first.headers['etag']})
         assert again.status_code == 304
+        # asking first would show every page in another font for a moment
+        assert 'max-age=31536000' in client.get('/static/fonts/barlow.woff2').headers['cache-control']

@@ -10,10 +10,8 @@
   function show() {
     const media = { dark: 'all', light: 'not all' }[chosen()] || '(prefers-color-scheme: dark)';
     document.querySelectorAll('link[data-dark]').forEach((link) => { link.media = media; });
-    button.dataset.to = isDark() ? 'light' : 'dark';
     button.title = isDark() ? 'Light mode' : 'Dark mode';
-    button.setAttribute('aria-label', `Switch to ${button.dataset.to} mode`);
-    button.hidden = false;
+    button.setAttribute('aria-label', `Switch to ${isDark() ? 'light' : 'dark'} mode`);
   }
 
   button.addEventListener('click', () => {

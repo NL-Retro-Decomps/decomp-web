@@ -63,12 +63,14 @@
   <h2 id="map-title">{{ game.map_title }}</h2>
   <p>{{ game.map_order }} A window lights up when its function matches. Point at a window or tap it to see the function; click it to open its page.{% if map_filter %} <strong>{{ map_filter.hits | int }}</strong> of the {{ latest.game_functions | int }} functions {{ 'passes' if map_filter.hits == 1 else 'pass' }} your filters; every other window is dimmed.{% endif %}</p>
   <div class="city-wrap">
-    <div class="city" hidden tabindex="0" role="group" data-src="/api/map"{% if game.programs %} data-programs="{{ game.programs | map(attribute='id') | join(',') }}"{% endif %} data-ingest="{{ latest.id }}"{% if map_filter %} data-mask="{{ map_filter.mask }}"{% endif %}
+    <div class="city" hidden tabindex="0" role="group" data-src="/api/map"{% if game.programs %} data-programs="{{ game.programs | map(attribute='id') | join(',') }}"{% endif %} data-count="{{ latest.game_functions }}" data-ingest="{{ latest.id }}"{% if map_filter %} data-mask="{{ map_filter.mask }}"{% endif %}
          aria-label="Map of all {{ latest.game_functions | int }} functions as windows. Arrow keys move between functions, Page Up and Page Down jump a house, Home and End go to the first and last, Enter opens the function."
          aria-describedby="city-tip"></div>
     <p class="city-status" hidden></p>
     <div class="tip" id="city-tip" role="status" hidden></div>
   </div>
+  {# Not deferred: it reserves the place of the map before the list below is shown. #}
+  <script src="/static/city.js"></script>
   <noscript><p class="city-status">The map needs JavaScript. The list below has the same functions.</p></noscript>
   <ul class="city-legend">
     <li><i class="m"></i>Matched</li>
@@ -113,4 +115,4 @@
 {% endif %}
 {% endif %}
 {% endblock %}
-{% block scripts %}{% if has_data %}<script src="/static/city.js" defer></script>{% endif %}{% endblock %}
+
