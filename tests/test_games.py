@@ -40,3 +40,12 @@ def test_every_page_opens(tmp_path, game_id):
                       **({'program': p} if p else {})} for p in programs for i in range(3)]
         assert post_ingest(client, payload(functions, commit=sha(1))).status_code == 201
         check()
+
+
+def test_browsers_check_static_files_for_a_new_version(tmp_path):
+    settings = config.from_env({'DECOMPWEB_GAME': IDS[0], 'DECOMPWEB_DATA': str(tmp_path), 'DECOMPWEB_SECRET_KEY': 's'})
+    with TestClient(create_app(settings)) as client:
+        first = client.get('/static/site.css')
+        assert first.headers['cache-control'] == 'no-cache'
+        again = client.get('/static/site.css', headers={'If-None-Match': first.headers['etag']})
+        assert again.status_code == 304

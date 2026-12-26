@@ -31,4 +31,21 @@
   --house: #0a0d1c;
   --house-win: #ffc75a;
   --bridge: #0e0f1d;
+  --hud-bg: #0b1022;
+  --hud-line: #27305a;
+  --hud-ink: #f3f1ea;
+  --hud-muted: #b8b6c9;
+  --hud-gold: #ffb347;
+  --hud-link: #ffc58f;
+  --city-f1: #2e221c;
+  --city-f2: #2a2b25;
+  --city-f3: #221c16;
+  --city-f4: #37332a;
+  --city-glass: #14150f;
+  --city-lit: #f5bb4b;
+  --city-glow: rgba(245, 187, 75, .75);
+  --city-eff: #35d2bd;
+  --city-hit: #d9dccb;
+  --city-canal: #1b2b33;
+  --city-quay: #3b3a2f;
 }

@@ -47,31 +47,30 @@
   --house-win: #ffe2a0;
   --bridge: #3a241d;
 
-  /* Night panels: the timing tower, the city map, tooltips. Dark in both themes. */
-  --hud-bg: #0b1022;
-  --hud-line: #27305a;
-  --hud-ink: #f3f1ea;
-  --hud-muted: #b8b6c9;
+  /* Standings, the map panel, tooltips */
+  --hud-bg: #fffaf0;
+  --hud-line: #d8ccb6;
+  --hud-ink: #1a1530;
+  --hud-muted: #4c4658;
   --hud-gold: #ffb347;
-  --hud-red: #ff7a1a;
-  --hud-link: #ffc58f;
+  --hud-link: #24358a;
   --water: #1b2b33;
   --water-line: #45606b;
   --boat-red: #d63c2f;
   --boat-white: #fbfbf6;
 
-  /* The city map: canal houses at dusk, one window per function. */
-  --city-f1: #2e221c;
-  --city-f2: #2a2b25;
-  --city-f3: #221c16;
-  --city-f4: #37332a;
-  --city-glass: #14150f;
-  --city-lit: #f5bb4b;
-  --city-glow: rgba(245, 187, 75, .75);
-  --city-eff: #35d2bd;
-  --city-hit: #d9dccb;
-  --city-canal: #1b2b33;
-  --city-quay: #3b3a2f;
+  /* The city map: canal houses in the afternoon, one window per function. */
+  --city-f1: #ecc9b4;
+  --city-f2: #f0dfbd;
+  --city-f3: #e8d3c2;
+  --city-f4: #d8e0d4;
+  --city-glass: #b5ab9b;
+  --city-lit: #b84a00;
+  --city-glow: rgba(255, 150, 40, .6);
+  --city-eff: #00766b;
+  --city-hit: #24358a;
+  --city-canal: #86b7c8;
+  --city-quay: #a98f6a;
 
   --display: "Bungee", "Arial Black", Impact, sans-serif;
   --text: "Barlow", "Segoe UI", "DejaVu Sans", sans-serif;
@@ -194,6 +193,7 @@ h2 { font: 400 1.3rem/1.2 var(--display); margin: 0 0 1rem; }
   background: url(/static/ripples.svg) repeat-x 0 50% / 120px 24px, var(--water);
 }
 .track {
+  --hud-gold: #ffb347; --hud-muted: #b8b6c9; /* the water is dark in both modes, so its names and numbers are light */
   display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 1rem;
   height: 68px; padding: 0 max(1rem, calc((100% - var(--width)) / 2 + 1rem));
   background: url(/static/ripples.svg) repeat-x 0 70% / 120px 24px, var(--water);
@@ -267,15 +267,13 @@ section { margin-bottom: 2.75rem; }
 .split { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 2.5rem; align-items: start; }
 .rules-split { grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); }
 
-/* Standings: a timing tower, a night panel in both themes. */
+/* Standings: a timing tower, a panel like the others. */
 .tower {
   background: var(--hud-bg); color: var(--hud-ink); padding: 1.4rem 1.4rem 1rem;
-  border: var(--bevel) solid; border-color: var(--hud-line) #000 #000 var(--hud-line);
+  border: var(--bevel) solid; border-color: var(--hud-line) var(--button-lo) var(--button-lo) var(--hud-line);
   box-shadow: .45rem .45rem 0 var(--drop);
 }
-.tower h2 { color: #fff; }
 .tower a { color: var(--hud-link); }
-.tower :focus-visible { outline-color: var(--hud-gold); }
 .tower .empty { color: var(--hud-muted); }
 .tower-list { list-style: none; padding: 0; margin: 0; }
 .tower-list li { display: grid; grid-template-columns: 3.4rem minmax(0, 1fr) auto; align-items: center; gap: .8rem; min-height: 56px; border-bottom: 1px solid var(--hud-line); }
@@ -449,14 +447,13 @@ form.inline { display: inline; margin-left: .5rem; }
 
 .city-panel {
   background: var(--hud-bg); color: var(--hud-ink); padding: 1.4rem 1.4rem 1.2rem;
-  border: var(--bevel) solid; border-color: var(--hud-line) #000 #000 var(--hud-line);
+  border: var(--bevel) solid; border-color: var(--hud-line) var(--button-lo) var(--button-lo) var(--hud-line);
   box-shadow: .45rem .45rem 0 var(--drop);
 }
-.city-panel h2 { color: #fff; margin-bottom: .4rem; }
+.city-panel h2 { margin-bottom: .4rem; }
 .city-panel p { margin: 0; color: var(--hud-muted); max-width: 52rem; }
 .city-panel a { color: var(--hud-link); }
 .city-panel code { color: var(--hud-ink); }
-.city-panel :focus-visible { outline-color: var(--hud-gold); }
 .city-wrap { position: relative; margin-top: 1.2rem; }
 .city-status { margin: 0; padding: 2rem 0; color: var(--hud-muted); }
 .city-status button { margin-left: 1rem; }
@@ -472,7 +469,7 @@ form.inline { display: inline; margin-left: .5rem; }
     var(--city-canal) calc(var(--quay-at) + 2px) var(--street));
   cursor: pointer;
 }
-.city:focus-visible { outline: 3px solid var(--hud-gold); outline-offset: 6px; }
+.city:focus-visible { outline: 3px solid var(--focus); outline-offset: 6px; }
 .city .br { flex-basis: 100%; height: 0; }
 .house { height: var(--street); display: flex; flex-direction: column; justify-content: flex-end; padding-bottom: var(--wt); }
 .gable { height: var(--gh); }
@@ -500,7 +497,7 @@ form.inline { display: inline; margin-left: .5rem; }
 .city.filtering .house:not(.has-hit) { opacity: .4; }
 .city.filtering i:not(.hit) { opacity: .25; box-shadow: none; }
 .city.filtering i.hit:not(.m):not(.e):not(.p) { background: var(--city-hit); }
-.city i.sel { outline: 2px solid #fff; outline-offset: 1px; position: relative; z-index: 1; opacity: 1; }
+.city i.sel { outline: 2px solid var(--hud-ink); outline-offset: 1px; position: relative; z-index: 1; opacity: 1; }
 
 .city-legend { list-style: none; display: flex; flex-wrap: wrap; gap: .3rem 1.2rem; margin: 1rem 0 0; padding: 0; font-size: .95rem; color: var(--hud-ink); }
 .city-legend li { display: flex; align-items: center; gap: .45rem; }
@@ -699,7 +696,7 @@ footer.site p { max-width: 52rem; }
   position: fixed; z-index: 1000; right: 1rem; bottom: 1rem; max-width: 22rem; padding: .8rem 1rem;
   background: var(--hud-bg); color: var(--hud-ink); border: 2px solid var(--hud-gold); font: .85rem var(--hudf);
 }
-.ms-panel h2 { font-size: 1rem; margin: 0 0 .4rem; color: var(--hud-gold); }
+.ms-panel h2 { font-size: 1rem; margin: 0 0 .4rem; }
 .ms-panel p { margin: 0 0 .4rem; }
 .ms-row { display: flex; flex-wrap: wrap; gap: .3rem; margin-bottom: .5rem; }
 .ms-panel button { font: 600 .8rem var(--hudf); padding: .25rem .5rem; cursor: pointer; }

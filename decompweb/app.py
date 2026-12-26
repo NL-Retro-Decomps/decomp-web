@@ -198,6 +198,12 @@ class GameFiles(StaticFiles):
         super().__init__(directory=own, check_dir=False)
         self.all_directories = [d for d in (own, shared) if d.is_dir()]
 
+    def file_response(self, *args, **kwargs):
+        # Browsers ask whether a file changed (a 304 when not), so a new version of the site never shows with old styles.
+        response = super().file_response(*args, **kwargs)
+        response.headers['Cache-Control'] = 'no-cache'
+        return response
+
 
 def play_address(folder: Path | None, files) -> str | None:
     """Where the site serves the browser version from, or None when it isn't there."""

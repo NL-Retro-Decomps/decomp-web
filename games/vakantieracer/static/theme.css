@@ -112,8 +112,3 @@
 }
 
 .how .after-facts { margin-top: 1.6rem; }
-
-.tower, .city-panel { border-color: var(--hud-line) var(--button-lo) var(--button-lo) var(--hud-line); }
-.tower h2, .city-panel h2 { color: var(--hud-ink); }
-.tower :focus-visible, .city-panel :focus-visible, .city:focus-visible { outline-color: var(--focus); }
-.city i.sel { outline-color: var(--hud-ink); }

@@ -25,7 +25,7 @@ Dial: ENERGY 3 / RHYTHM 2 / MOTION 2
 ## The map on the functions page
 
 Every game function is one window, in address order from the top left to the
-bottom right, grouped into canal houses at dusk (`static/city.js`). A window
+bottom right, grouped into canal houses (`static/city.js`). A window
 lights up gold when its function matches. Effective windows are half lit in teal,
 and windows in progress have only a lit frame. The states differ in shape as well
 as colour. The houses follow a fixed pattern, so the city looks the same on every
@@ -73,10 +73,13 @@ Every 10% checkpoint of the matched bytes (the same count as the "Next checkpoin
 | effective | `#008a7c` | `#25b5a2` | effective code |
 
 The sky runs from `#f7e2b8` to `#ec9a62` in light mode and from `#070b1f` to
-`#2b2f5e` in dark mode, the same as the hub. The timing tower and the map panel
-are night panels in both themes: `#0b1022` with text `#f3f1ea`, labels
-`#b8b6c9`, gold `#ffb347` for the positions and links `#ffc58f`. The map's lit
-windows are `#f5bb4b`, its effective windows `#35d2bd`.
+`#2b2f5e` in dark mode, the same as the hub. The Standings and the map panel
+follow the mode (the owner, 2026-12-26; before, they were night panels in both).
+Light: `#fffaf0` with text `#1a1530`, and pastel canal houses whose lit windows
+are `#b84a00`, effective ones `#00766b`. Dark: `#0b1022` with text `#f3f1ea`,
+labels `#b8b6c9`, links `#ffc58f`, lit windows `#f5bb4b`, effective ones
+`#35d2bd`. The positions are gold `#ffb347` in both. The water with the
+checkpoints stays dark in both modes.
 
 Checks, run on a local copy with the real progress file and on an empty site:
 
