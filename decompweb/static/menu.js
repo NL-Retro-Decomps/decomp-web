@@ -9,3 +9,20 @@ document.addEventListener('keydown', (e) => {
   e.preventDefault();
   link.click();
 });
+
+// The Menu button of small screens, and the account menu. Escape or a click elsewhere closes them.
+(function () {
+  const open = document.querySelector('.menu-open');
+  const account = document.querySelector('details.account');
+  const setMenu = (on) => open.setAttribute('aria-expanded', on);
+  open.addEventListener('click', () => setMenu(open.getAttribute('aria-expanded') !== 'true'));
+  document.addEventListener('click', (e) => {
+    if (!e.target.closest('.menu-open, .tabs')) setMenu(false);
+    if (account && !account.contains(e.target)) account.open = false;
+  });
+  document.addEventListener('keydown', (e) => {
+    if (e.key !== 'Escape') return;
+    if (account && account.open) { account.open = false; account.querySelector('summary').focus(); }
+    if (open.getAttribute('aria-expanded') === 'true') { setMenu(false); open.focus(); }
+  });
+})();

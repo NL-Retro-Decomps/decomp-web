@@ -2,7 +2,7 @@
 // system is kept in a cookie, so the server already sends the page in the right mode; choosing what
 // the system has removes the cookie, and the site follows the system again.
 (function () {
-  const button = document.querySelector('.tab.theme');
+  const button = document.querySelector('.theme');
   const system = matchMedia('(prefers-color-scheme: dark)');
   const chosen = () => (document.cookie.match(/(?:^|; )theme=(light|dark)(?:;|$)/) || [])[1];
   const isDark = () => (chosen() ? chosen() === 'dark' : system.matches);
@@ -10,7 +10,9 @@
   function show() {
     const media = { dark: 'all', light: 'not all' }[chosen()] || '(prefers-color-scheme: dark)';
     document.querySelectorAll('link[data-dark]').forEach((link) => { link.media = media; });
-    button.textContent = isDark() ? 'Light mode' : 'Dark mode';
+    button.dataset.to = isDark() ? 'light' : 'dark';
+    button.title = isDark() ? 'Light mode' : 'Dark mode';
+    button.setAttribute('aria-label', `Switch to ${button.dataset.to} mode`);
     button.hidden = false;
   }
 

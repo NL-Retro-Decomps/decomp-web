@@ -4,16 +4,20 @@ usage: python -m decompweb sim --game GAME [--host 127.0.0.1] [--port 8001] [--d
 
 Serves the real app (templates, styles and scripts as they are) on a throwaway database: a made-up game of 1,500
 functions and a history of builds by made-up contributors, about 34% matched. Nothing of the real site's data is
-read. The home page gets a dev panel (static/milestones.js): one button per checkpoint, which adds made-up builds
+read. "Sign in" signs in as a made-up admin, without GitHub. The home page gets a dev panel (static/milestones.js): one button per checkpoint, which adds made-up builds
 until the matched share reaches it, and buttons to replay, to forget what the browser has seen and to start over.
 
 For live work: templates, styles and scripts are read again on every request, and the page asks /sim/version every
 second and reloads when one of them changed; a change to a .py file restarts the server (uvicorn's reload)."""
 import os
 import random
+import secrets
 import tempfile
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
+
+from fastapi import Request
+from fastapi.responses import RedirectResponse
 
 from . import config, db
 from .game import GAMES, load
@@ -27,9 +31,10 @@ START = 34                       # the made-up history ends here, in matched %
 
 
 def settings_for(data: Path):
-    return config.from_env({'DECOMPWEB_DATA': str(data), 'DECOMPWEB_SECRET_KEY': 'sim',
+    return config.from_env({'DECOMPWEB_DATA': str(data), 'DECOMPWEB_SECRET_KEY': os.environ.get('DECOMPWEB_SIM_SECRET') or secrets.token_hex(32),
                             'DECOMPWEB_GAME': os.environ.get('DECOMPWEB_GAME', ''),
-                            'DECOMPWEB_INGEST_TOKEN': 'sim', 'DECOMPWEB_ENV': 'sim',
+                            'DECOMPWEB_ENV': 'sim', 'DECOMPWEB_ADMINS': PEOPLE[0],
+                            'GITHUB_CLIENT_ID': 'sim', 'GITHUB_CLIENT_SECRET': 'sim',
                             'DECOMPWEB_PLAY': os.environ.get('DECOMPWEB_PLAY', '')})
 
 
@@ -141,6 +146,13 @@ def make_app():
         run(reset)
         return {'ok': True}
 
+    # In front of the real one: signs in as a made-up person (an admin too), without GitHub.
+    @app.get('/login')
+    def sim_login(request: Request):
+        request.session['login'] = PEOPLE[0]
+        return RedirectResponse('/', status_code=303)
+    app.router.routes.insert(0, app.router.routes.pop())
+
     @app.get('/sim/version')
     def sim_version():
         return {'version': version()}
@@ -153,6 +165,7 @@ def main(host: str, port: int, data: str | None, game: str | None = None) -> Non
     if game:
         os.environ['DECOMPWEB_GAME'] = game
     load(os.environ.get('DECOMPWEB_GAME', ''))  # say now which games there are, not in the server's process
+    os.environ['DECOMPWEB_SIM_SECRET'] = secrets.token_hex(32)
     os.environ['DECOMPWEB_SIM_DATA'] = data or tempfile.mkdtemp(prefix='decompweb-sim-')
     print(f'simulator on http://{host}:{port}/ (data in {os.environ["DECOMPWEB_SIM_DATA"]})')
     uvicorn.run('decompweb.sim:make_app', factory=True, host=host, port=port, reload=True,
