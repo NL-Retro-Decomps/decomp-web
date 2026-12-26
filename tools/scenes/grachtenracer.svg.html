@@ -1,0 +1,9 @@
+      <svg class="skyline" viewBox="0 0 {{ scene.width }} {{ scene.height }}" preserveAspectRatio="xMinYMax slice" aria-hidden="true" focusable="false">
+        <path class="back" d="{{ scene.back }}"/>
+        {% for k, d in scene.facades.items() %}<path class="facade" d="{{ d }}"/>{% endfor %}
+        <path class="windows" d="{{ scene.windows }}"/>
+        <path class="bridge" d="{{ scene.bridge.body }}"/>
+        <path class="under" d="{{ scene.bridge.under }}"/>
+        <path class="railing" d="{{ scene.bridge.railing }}"/>
+        <path class="lantern" d="{{ scene.bridge.lantern }}"/>
+      </svg>

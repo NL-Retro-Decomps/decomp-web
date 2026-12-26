@@ -7,7 +7,6 @@ from pathlib import Path
 
 log = logging.getLogger(__name__)
 
-SNAPSHOT_NAME = 'grachten.sqlite3'
 RESTORE_MARKER = '.restored'
 
 SCHEMA = """
@@ -40,7 +39,8 @@ CREATE TABLE IF NOT EXISTS ingest_contributors (
     PRIMARY KEY (ingest_id, login)
 );
 
--- Current state of every game function. best_status is the highest status it
+-- Current state of every game function. address also holds the program (game.py).
+-- best_status is the highest status it
 -- ever reached, so points are only awarded the first time.
 CREATE TABLE IF NOT EXISTS functions (
     address        INTEGER PRIMARY KEY,
@@ -158,7 +158,7 @@ def snapshot(settings) -> Path:
     The backup job runs this before it archives the backup directory.
     """
     settings.backup_dir.mkdir(parents=True, exist_ok=True)
-    target = settings.backup_dir / SNAPSHOT_NAME
+    target = settings.backup_dir / settings.game.database_file
     tmp = target.with_suffix('.tmp')
     src = connect(settings.db_path)
     dst = sqlite3.connect(str(tmp))
@@ -182,7 +182,7 @@ def restore_if_marked(settings) -> bool:
     restored from.
     """
     marker = settings.backup_dir / RESTORE_MARKER
-    snap = settings.backup_dir / SNAPSHOT_NAME
+    snap = settings.backup_dir / settings.game.database_file
     if not (marker.is_file() and snap.is_file()):
         return False
     stamp = marker.read_text().strip() or str(marker.stat().st_mtime)

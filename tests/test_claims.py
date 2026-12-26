@@ -2,9 +2,9 @@ from datetime import timedelta
 
 import pytest
 
-from grachtenweb import claims, clock, db, ingest
+from decompweb import claims, clock, db, ingest
 
-from .conftest import fn, payload, sha
+from .conftest import GAME, fn, payload, sha
 
 
 @pytest.fixture
@@ -12,7 +12,7 @@ def conn(settings):
     db.init(settings)
     c = db.connect(settings.db_path)
     ingest.store(c, payload([fn(0x401000 + 0x10 * i, 20) for i in range(claims.MAX_OPEN + 3)] + [fn(0x402000, 30, 'matched', 1.0)],
-                            commit=sha(1)))
+                            commit=sha(1)), GAME)
     yield c
     c.close()
 

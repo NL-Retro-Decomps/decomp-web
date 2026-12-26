@@ -1,6 +1,6 @@
-"""python -m grachtenweb sim: the website with made-up progress behind it, for working on the milestone celebrations.
+"""python -m decompweb sim: the website with made-up progress behind it, for working on the milestone celebrations.
 
-usage: python -m grachtenweb sim [--host 127.0.0.1] [--port 8001] [--data DIR]
+usage: python -m decompweb sim --game GAME [--host 127.0.0.1] [--port 8001] [--data DIR]
 
 Serves the real app (templates, styles and scripts as they are) on a throwaway database: a made-up game of 1,500
 functions and a history of builds by made-up contributors, about 34% matched. Nothing of the real site's data is
@@ -16,6 +16,7 @@ from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
 from . import config, db
+from .game import GAMES, load
 
 HERE = Path(__file__).resolve().parent
 # made-up logins, none of them a real contributor's
@@ -26,9 +27,10 @@ START = 34                       # the made-up history ends here, in matched %
 
 
 def settings_for(data: Path):
-    return config.from_env({'GRACHTENWEB_DATA': str(data), 'GRACHTENWEB_SECRET_KEY': 'sim',
-                            'GRACHTENWEB_INGEST_TOKEN': 'sim', 'GRACHTENWEB_ENV': 'sim',
-                            'GRACHTENWEB_PLAY': os.environ.get('GRACHTENWEB_PLAY', '')})
+    return config.from_env({'DECOMPWEB_DATA': str(data), 'DECOMPWEB_SECRET_KEY': 'sim',
+                            'DECOMPWEB_GAME': os.environ.get('DECOMPWEB_GAME', ''),
+                            'DECOMPWEB_INGEST_TOKEN': 'sim', 'DECOMPWEB_ENV': 'sim',
+                            'DECOMPWEB_PLAY': os.environ.get('DECOMPWEB_PLAY', '')})
 
 
 def add_functions(conn) -> None:
@@ -105,14 +107,14 @@ def reset(conn) -> None:
 
 def version() -> str:
     """The newest change of a template, style or script."""
-    newest = max(p.stat().st_mtime_ns for d in ('templates', 'static') for p in (HERE / d).rglob('*') if p.is_file())
+    newest = max(p.stat().st_mtime_ns for d in (HERE / 'templates', HERE / 'static', GAMES) for p in d.rglob('*') if p.is_file())
     return str(newest)
 
 
 def make_app():
     """The app for uvicorn's factory: the real one on the sim database, plus the /sim routes."""
     from .app import create_app
-    settings = settings_for(Path(os.environ['GRACHTENWEB_SIM_DATA']))
+    settings = settings_for(Path(os.environ['DECOMPWEB_SIM_DATA']))
     db.init(settings)
     conn = db.connect(settings.db_path)
     with db.transaction(conn):
@@ -146,9 +148,12 @@ def make_app():
     return app
 
 
-def main(host: str, port: int, data: str | None) -> None:
+def main(host: str, port: int, data: str | None, game: str | None = None) -> None:
     import uvicorn
-    os.environ['GRACHTENWEB_SIM_DATA'] = data or tempfile.mkdtemp(prefix='grachtenweb-sim-')
-    print(f'simulator on http://{host}:{port}/ (data in {os.environ["GRACHTENWEB_SIM_DATA"]})')
-    uvicorn.run('grachtenweb.sim:make_app', factory=True, host=host, port=port, reload=True,
+    if game:
+        os.environ['DECOMPWEB_GAME'] = game
+    load(os.environ.get('DECOMPWEB_GAME', ''))  # say now which games there are, not in the server's process
+    os.environ['DECOMPWEB_SIM_DATA'] = data or tempfile.mkdtemp(prefix='decompweb-sim-')
+    print(f'simulator on http://{host}:{port}/ (data in {os.environ["DECOMPWEB_SIM_DATA"]})')
+    uvicorn.run('decompweb.sim:make_app', factory=True, host=host, port=port, reload=True,
                 reload_dirs=[str(HERE)], access_log=False)

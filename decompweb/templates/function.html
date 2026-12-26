@@ -8,7 +8,8 @@
 
 <div class="function-head">
   <dl class="facts">
-    <div><dt>Status</dt><dd>{{ m.status(f.status) }}</dd></div>
+    {% if game.programs %}<div><dt>Program</dt><dd>{{ f.address | program_file }}</dd></div>
+    {% endif %}<div><dt>Status</dt><dd>{{ m.status(f.status) }}</dd></div>
     <div><dt>Size</dt><dd>{{ f.size | int }} bytes</dd></div>
     <div><dt>Match</dt><dd>{% if f.matching is not none %}{{ f.matching | match }}{% else %}<span class="muted">not annotated yet</span>{% endif %}</dd></div>
     <div><dt>Worth</dt><dd>{{ value | int }} points{% if f.size < tiny_size %} <span class="muted">(under {{ tiny_size }} bytes)</span>{% endif %}</dd></div>
@@ -32,7 +33,7 @@
     {% elif login %}
       <p>Nobody has claimed it. Claiming tells others you are working on it for {{ claim_days }} days. It doesn't stop anyone else from opening a pull request.</p>
       {% if my_open < max_claims %}
-      <form method="post" action="/functions/{{ f.address | hexaddr }}/claim"><input type="hidden" name="csrf" value="{{ csrf }}"><button type="submit">Claim this function</button></form>
+      <form method="post" action="{{ f.address | function_url }}/claim"><input type="hidden" name="csrf" value="{{ csrf }}"><button type="submit">Claim this function</button></form>
       {% else %}
       <p class="muted">You already have {{ max_claims }} open claims. <a href="/functions?claim=mine">Release or finish one</a> first.</p>
       {% endif %}
@@ -44,7 +45,7 @@
   </section>
 </div>
 
-<p><a href="{{ search_url }}">Find <code>0x{{ '%x' | format(f.address) }}</code> in the source on GitHub</a></p>
+<p><a href="{{ search_url }}">Find <code>{{ search_address }}</code> in the source on GitHub</a></p>
 
 <section aria-labelledby="hist-title">
   <h2 id="hist-title">History</h2>

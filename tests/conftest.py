@@ -5,10 +5,12 @@ import httpx
 import pytest
 from fastapi.testclient import TestClient
 
-from grachtenweb import clock, config
-from grachtenweb.app import create_app
+from decompweb import clock, config
+from decompweb.app import create_app
+from decompweb.game import load
 
 TOKEN = 'test-ingest-token'
+GAME = load('grachtenracer')  # the site the shared tests run on
 
 
 def fn(address, size, status='todo', matching=None, name=None):
@@ -51,13 +53,14 @@ def _clock():
 @pytest.fixture
 def settings(tmp_path: Path):
     return config.from_env({
-        'GRACHTENWEB_DATA': str(tmp_path),
-        'GRACHTENWEB_SECRET_KEY': 'secret',
-        'GRACHTENWEB_INGEST_TOKEN': TOKEN,
+        'DECOMPWEB_GAME': GAME.id,
+        'DECOMPWEB_DATA': str(tmp_path),
+        'DECOMPWEB_SECRET_KEY': 'secret',
+        'DECOMPWEB_INGEST_TOKEN': TOKEN,
         'GITHUB_CLIENT_ID': 'cid',
         'GITHUB_CLIENT_SECRET': 'csecret',
-        'GRACHTENWEB_BASE_URL': 'http://testserver',
-        'GRACHTENWEB_ADMINS': 'Admin',
+        'DECOMPWEB_BASE_URL': 'http://testserver',
+        'DECOMPWEB_ADMINS': 'Admin',
     })
 
 

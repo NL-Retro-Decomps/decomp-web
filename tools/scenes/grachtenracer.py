@@ -155,3 +155,11 @@ def build():
 
 
 SCENE = build()
+
+
+if __name__ == '__main__':
+    # python3 tools/scenes/grachtenracer.py > games/grachtenracer/templates/scene.html
+    from pathlib import Path
+    from jinja2 import Environment
+    template = Path(__file__).with_name('grachtenracer.svg.html').read_text()
+    print(Environment().from_string(template.strip()).render(scene=SCENE), end='')

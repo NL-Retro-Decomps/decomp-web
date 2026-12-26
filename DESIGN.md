@@ -17,7 +17,7 @@ Dial: ENERGY 3 / RHYTHM 2 / MOTION 2
 - **Motif:** the bevel, light on the top and left edges and dark on the bottom and right, the button language of CD menus of the time. It is on the menu, the buttons, the panels and the input fields, and panels cast a hard shadow like a window on the menu. Nothing else is decorated.
 - **Menu:** numbered buttons: 1 Play, 2 Progress, 3 Functions, 4 Scoreboard, 5 How it works, 6 Manual, 7 Site status. Without the browser version in the image there is no Play, and the others move down one. The source on GitHub is linked from the footer (since 2026-12-20, when the manual took its place). The number keys follow them (`static/menu.js`), except while typing or with a modifier key held. The current page is orange. The buttons share the row equally, so the menu runs from the cover's left edge to the readout's right edge: one row on wide screens, three columns below 75rem, two on phones. Sign-in sits under the readout on desktop, beside it on tablets and below the menu on phones.
 - **Cover:** the game's box cover sits beside the title on every page, because the owner asked for it (2026-11-29). It is the only game artwork on the site: a photo of the CD case front, straightened and cropped, credited to Davilex in the footer.
-- **Canal:** the scene from `grachtenweb/scene.py`: gabled houses, a humped bridge with an iron railing, lit windows. Every shape in it is our own drawing. No game files, screenshots or music are on the site, so the footer's "no game files are hosted here" stays true.
+- **Canal:** the scene from `tools/scenes/grachtenracer.py`: gabled houses, a humped bridge with an iron railing, lit windows. Every shape in it is our own drawing. No game files, screenshots or music are on the site, so the footer's "no game files are hosted here" stays true.
 - **Progress:** on the home page the water becomes a race track. A red-and-white speedboat sits at the matched plus effective share of the game code. A checkpoint marks every 10%, and the checkered flag is 100%. The panel below shows the distance to the next checkpoint.
 - **Results:** the home page reads like race results: the next checkpoint, a timing tower with the top five (plus an open slot while there are fewer than five), the latest finishes as a lap table, the chart and the steps to enter.
 - **Title:** set in Bungee capitals with a hard orange shadow, like the extruded logos on CD menus. There is no separate logo.
@@ -56,7 +56,7 @@ Every 10% checkpoint of the matched bytes (the same count as the "Next checkpoin
 - **Banner:** "40% matched!" with the date, the pull request and everyone who earned points in that stretch, most points first: the checkpoint's own entry of the Milestones list. 100% names everyone who earned points in the whole project, with their totals, and says "Finished! Every byte matches" with the checkered flag. Close or Escape ends it, with the fireworks, the avatars and the sound.
 - **Switches:** "Fireworks" (fireworks and avatars) and "Sound" next to the Milestones heading, both on until the visitor turns them off, kept in the browser. The banner shows either way.
 - **History:** reached checkpoints on the track turn gold and show their date on hover; the Milestones list under the checkpoint panel has every reached checkpoint with its people.
-- **Simulator:** `python -m grachtenweb sim` (README).
+- **Simulator:** `python -m decompweb sim` (README).
 
 ## Palette
 

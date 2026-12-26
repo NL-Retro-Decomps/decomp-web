@@ -1,9 +1,9 @@
 import pytest
 
-from grachtenweb import claims, db, ingest
-from grachtenweb.scoring import awards_for, value
+from decompweb import claims, db, ingest
+from decompweb.scoring import awards_for, value
 
-from .conftest import fn, payload, sha
+from .conftest import GAME, fn, payload, sha
 
 
 def test_value_has_a_floor_for_tiny_functions():
@@ -42,22 +42,22 @@ def points(conn):
 
 
 def test_first_match_earns_full_value_once(conn):
-    ingest.store(conn, payload([fn(0x401000, 100, 'matched', 1.0), fn(0x401100, 50)], commit=sha(1)))
+    ingest.store(conn, payload([fn(0x401000, 100, 'matched', 1.0), fn(0x401100, 50)], commit=sha(1)), GAME)
     ingest.store(conn, payload([fn(0x401000, 100, 'matched', 1.0), fn(0x401100, 50)], commit=sha(2),
-                               contributors=['bob']))
+                               contributors=['bob']), GAME)
     assert points(conn) == {'alice': 100}
 
 
 def test_effective_then_matched_splits_between_prs(conn):
-    ingest.store(conn, payload([fn(0x401000, 100, 'effective', 0.9)], commit=sha(1), contributors=['alice']))
-    ingest.store(conn, payload([fn(0x401000, 100, 'matched', 1.0)], commit=sha(2), contributors=['bob']))
+    ingest.store(conn, payload([fn(0x401000, 100, 'effective', 0.9)], commit=sha(1), contributors=['alice']), GAME)
+    ingest.store(conn, payload([fn(0x401000, 100, 'matched', 1.0)], commit=sha(2), contributors=['bob']), GAME)
     assert points(conn) == {'alice': 50, 'bob': 50}
 
 
 def test_regression_keeps_points_and_rematch_earns_nothing(conn):
-    ingest.store(conn, payload([fn(0x401000, 100, 'matched', 1.0)], commit=sha(1)))
-    ingest.store(conn, payload([fn(0x401000, 100, 'partial', 0.8)], commit=sha(2), contributors=['bob']))
-    ingest.store(conn, payload([fn(0x401000, 100, 'matched', 1.0)], commit=sha(3), contributors=['carol']))
+    ingest.store(conn, payload([fn(0x401000, 100, 'matched', 1.0)], commit=sha(1)), GAME)
+    ingest.store(conn, payload([fn(0x401000, 100, 'partial', 0.8)], commit=sha(2), contributors=['bob']), GAME)
+    ingest.store(conn, payload([fn(0x401000, 100, 'matched', 1.0)], commit=sha(3), contributors=['carol']), GAME)
     assert points(conn) == {'alice': 100}
     row = conn.execute('SELECT status, best_status FROM functions').fetchone()
     assert (row['status'], row['best_status']) == ('matched', 'matched')
@@ -66,12 +66,12 @@ def test_regression_keeps_points_and_rematch_earns_nothing(conn):
 
 def test_points_are_split_between_coauthors_and_bots_get_nothing(conn):
     ingest.store(conn, payload([fn(0x401000, 90, 'matched', 1.0)], commit=sha(1),
-                               contributors=['alice', 'Bob', 'bob', 'dependabot[bot]', 'carol']))
+                               contributors=['alice', 'Bob', 'bob', 'dependabot[bot]', 'carol']), GAME)
     assert points(conn) == {'alice': 30, 'Bob': 30, 'carol': 30}
 
 
 def test_no_contributors_means_no_points_but_progress_counts(conn):
-    result = ingest.store(conn, payload([fn(0x401000, 90, 'matched', 1.0)], commit=sha(1), contributors=[]))
+    result = ingest.store(conn, payload([fn(0x401000, 90, 'matched', 1.0)], commit=sha(1), contributors=[]), GAME)
     assert result['status'] == 'stored'
     assert points(conn) == {}
     assert conn.execute('SELECT best_status FROM functions').fetchone()[0] == 'matched'
@@ -79,23 +79,23 @@ def test_no_contributors_means_no_points_but_progress_counts(conn):
 
 def test_duplicate_commit_is_ignored(conn):
     body = payload([fn(0x401000, 90, 'matched', 1.0)], commit=sha(1))
-    assert ingest.store(conn, body)['status'] == 'stored'
-    assert ingest.store(conn, body)['status'] == 'duplicate'
+    assert ingest.store(conn, body, GAME)['status'] == 'stored'
+    assert ingest.store(conn, body, GAME)['status'] == 'duplicate'
     assert points(conn) == {'alice': 90}
 
 
 def test_matching_releases_the_claim(conn):
-    ingest.store(conn, payload([fn(0x401000, 90)], commit=sha(1)))
+    ingest.store(conn, payload([fn(0x401000, 90)], commit=sha(1)), GAME)
     claims.claim(conn, 'bob', 0x401000)
-    ingest.store(conn, payload([fn(0x401000, 90, 'matched', 1.0)], commit=sha(2)))
+    ingest.store(conn, payload([fn(0x401000, 90, 'matched', 1.0)], commit=sha(2)), GAME)
     row = conn.execute('SELECT released_at, release_reason FROM claims').fetchone()
     assert row['released_at'] and row['release_reason'] == 'matched'
 
 
 def test_functions_that_leave_the_inventory_are_removed(conn):
-    ingest.store(conn, payload([fn(0x401000, 90), fn(0x401100, 10)], commit=sha(1)))
+    ingest.store(conn, payload([fn(0x401000, 90), fn(0x401100, 10)], commit=sha(1)), GAME)
     claims.claim(conn, 'bob', 0x401100)
-    result = ingest.store(conn, payload([fn(0x401000, 90)], commit=sha(2)))
+    result = ingest.store(conn, payload([fn(0x401000, 90)], commit=sha(2)), GAME)
     assert result['removed'] == 1
     assert [r[0] for r in conn.execute('SELECT address FROM functions')] == [0x401000]
     assert conn.execute('SELECT release_reason FROM claims').fetchone()[0] == 'removed'
@@ -113,5 +113,5 @@ def test_functions_that_leave_the_inventory_are_removed(conn):
 ])
 def test_invalid_payloads_are_rejected(conn, bad):
     with pytest.raises(ingest.InvalidPayload):
-        ingest.store(conn, bad)
+        ingest.store(conn, bad, GAME)
     assert conn.execute('SELECT COUNT(*) FROM ingests').fetchone()[0] == 0

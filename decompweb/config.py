@@ -1,15 +1,18 @@
-"""Settings, read from environment variables (see web/README.md)."""
+"""Settings, read from environment variables (see README.md)."""
 import logging
 import os
 import secrets
 from dataclasses import dataclass
 from pathlib import Path
 
+from .game import Game, load
+
 log = logging.getLogger(__name__)
 
 
 @dataclass(frozen=True)
 class Settings:
+    game: Game
     db_path: Path
     backup_dir: Path
     secret_key: str
@@ -37,23 +40,25 @@ class Settings:
 
 def from_env(env=None) -> Settings:
     env = os.environ if env is None else env
-    data = Path(env.get('GRACHTENWEB_DATA', '/data'))
-    secret_key = env.get('GRACHTENWEB_SECRET_KEY', '')
+    game = load(env.get('DECOMPWEB_GAME', ''))
+    data = Path(env.get('DECOMPWEB_DATA', '/data'))
+    secret_key = env.get('DECOMPWEB_SECRET_KEY', '')
     if not secret_key:
-        log.warning('GRACHTENWEB_SECRET_KEY is not set: sessions end when the app restarts')
+        log.warning('DECOMPWEB_SECRET_KEY is not set: sessions end when the app restarts')
         secret_key = secrets.token_urlsafe(32)
-    base_url = env.get('GRACHTENWEB_BASE_URL', 'http://localhost:8000').rstrip('/')
+    base_url = env.get('DECOMPWEB_BASE_URL', 'http://localhost:8000').rstrip('/')
     return Settings(
-        db_path=Path(env.get('GRACHTENWEB_DB', data / 'db' / 'grachten.sqlite3')),
-        backup_dir=Path(env.get('GRACHTENWEB_BACKUP_DIR', data / 'backup')),
+        game=game,
+        db_path=Path(env.get('DECOMPWEB_DB', data / 'db' / game.database_file)),
+        backup_dir=Path(env.get('DECOMPWEB_BACKUP_DIR', data / 'backup')),
         secret_key=secret_key,
-        ingest_token=env.get('GRACHTENWEB_INGEST_TOKEN', ''),
+        ingest_token=env.get('DECOMPWEB_INGEST_TOKEN', ''),
         github_client_id=env.get('GITHUB_CLIENT_ID', ''),
         github_client_secret=env.get('GITHUB_CLIENT_SECRET', ''),
         base_url=base_url,
-        admins=frozenset(a.strip().lower() for a in env.get('GRACHTENWEB_ADMINS', '').split(',') if a.strip()),
-        repo=env.get('GRACHTENWEB_REPO', 'NL-Retro-Decomps/grachtenracer'),
-        environment=env.get('GRACHTENWEB_ENV', 'development'),
+        admins=frozenset(a.strip().lower() for a in env.get('DECOMPWEB_ADMINS', '').split(',') if a.strip()),
+        repo=env.get('DECOMPWEB_REPO') or game.repo,
+        environment=env.get('DECOMPWEB_ENV', 'development'),
         secure_cookies=base_url.startswith('https://'),
-        play_dir=Path(env['GRACHTENWEB_PLAY']) if env.get('GRACHTENWEB_PLAY') else None,
+        play_dir=Path(env['DECOMPWEB_PLAY']) if env.get('DECOMPWEB_PLAY') else None,
     )

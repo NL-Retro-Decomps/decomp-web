@@ -3,9 +3,9 @@ import gzip
 import json
 import re
 
-from grachtenweb import app as webapp, clock
+from decompweb import app as webapp, clock
 
-from .conftest import TOKEN, csrf_of, fn, payload, post_ingest, sha, sign_in
+from .conftest import GAME, TOKEN, csrf_of, fn, payload, post_ingest, sha, sign_in
 
 
 def seed(client, extra=()):
@@ -45,7 +45,7 @@ def test_ingest_accepts_gzip(client):
 
 
 def test_ingest_stops_unpacking_at_the_limit(client, monkeypatch):
-    from grachtenweb import app as app_module
+    from decompweb import app as app_module
     monkeypatch.setattr(app_module, 'MAX_INGEST_BYTES', 1000)
     body = gzip.compress(b' ' * 6000)  # unpacks to more than 5 x the limit
     r = client.post('/api/ingest', content=body, headers={'Authorization': f'Bearer {TOKEN}',
@@ -222,7 +222,7 @@ def test_good_first_functions(client):
     too_big = fn(0x401600, 200)
     too_big['hint'] = 'CPickUp::vtable+0x0c'
     seed(client, extra=[starter, too_big])
-    link = '/functions?' + webapp.queries.STARTER_QUERY
+    link = '/functions?' + GAME.starter_query
     assert link.replace('&', '&amp;') in client.get('/').text
     page = client.get(link).text
     assert '0x00401500' in page

@@ -4,14 +4,16 @@ from dataclasses import replace
 import pytest
 from fastapi.testclient import TestClient
 
-from grachtenweb.app import PLAY_FILES, create_app
+from decompweb.app import create_app
+
+from .conftest import GAME
 
 
 @pytest.fixture
 def play_dir(tmp_path):
     folder = tmp_path / 'play'
     folder.mkdir()
-    for name in PLAY_FILES:
+    for name in GAME.play_files:
         (folder / name).write_text(f'// {name}')
     return folder
 

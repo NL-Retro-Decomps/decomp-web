@@ -15,14 +15,7 @@
     {% for k in range(1, 10) %}{% set ms = reached.get(k * 10) %}<span class="cp{% if k == 5 %} half{% endif %}{% if ms %} reached{% endif %}" style="--at: {{ k * 10 }}%"{% if ms %} title="{{ k * 10 }}% reached {{ ms.received_at | date }}"{% endif %}><b>{{ k * 10 }}</b></span>{% endfor %}
     <span class="finish"></span>
     <div class="boat-at" style="--at: {{ m_w + e_w }}%">
-      <svg class="boat" viewBox="-14 0 78 28" aria-hidden="true" focusable="false">
-        <path class="wake" d="M-2,22 q-5,-3 -11,-1 M-1,18 q-4,-2 -9,-1"/>
-        <path class="engine" d="M0,11 h6 v11 h-6 Z"/>
-        <path class="deck" d="M5,10 L44,10 Q56,11 63,17 L5,17 Z"/>
-        <path class="hull" d="M5,17 L63,17 L55,24 L10,24 Q5,23 5,20 Z"/>
-        <path class="stripe" d="M14,13 h10 l-1,3 h-10 Z"/>
-        <path class="screen" d="M30,10 L37,4 L44,4 L41,10 Z"/>
-      </svg>
+      {% include 'vehicle.html' %}
     </div>
   </div>
   <span class="end" aria-hidden="true">Finish</span>
@@ -111,7 +104,7 @@
       {% for f in finishes %}
         <tr>
           <td class="addr"><code>{{ f.address | hexaddr }}</code></td>
-          <td class="name"><a href="/functions/{{ f.address | hexaddr }}">{{ m.fname(f) }}</a>{% if f.new_status == 'effective' %}{{ m.status('effective') }}{% endif %}</td>
+          <td class="name"><a href="{{ f.address | function_url }}">{{ m.fname(f) }}</a>{% if f.new_status == 'effective' %}{{ m.status('effective') }}{% endif %}</td>
           <td class="num">{% if f.size %}{{ f.size | int }}{% endif %}</td>
           <td>{{ m.people(f.people) }}</td>
           <td>{{ m.pr_link(f.pr_number, f.commit_sha) }}</td>
@@ -174,9 +167,7 @@
   <section class="enter" aria-labelledby="enter-title">
     <h2 id="enter-title">Enter the race</h2>
     <ol class="steps">
-      <li>Set up the build: you need your own copy of the game and Visual C++ 6.0 with Service Pack 4. <a href="{{ settings.repo_url }}/blob/main/CONTRIBUTING.md">CONTRIBUTING.md</a> explains the setup and walks through one function from start to match.</li>
-      <li>Pick a function. The <a href="/functions?{{ starter_query }}">good first functions</a> are small methods of classes whose names are known.{% if settings.login_enabled %} Claim it so others know you are on it.{% endif %}</li>
-      <li>Write C++ until it compiles to the same bytes, and open a pull request. <a href="{{ settings.repo_url }}/blob/main/docs/CI.md">CI checks it</a> against the original exe.</li>
+      {% include 'enter.html' %}
     </ol>
   </section>
 </div>
@@ -196,7 +187,7 @@
     </tbody>
   </table>
   </div>
-  <p class="note">Matched: identical machine code. Effective: same behaviour, but registers or instruction order differ. In progress: annotated but not there yet. Stub: a placeholder so the exe links. Library code (C runtime, MFC) is not counted.</p>
+  <p class="note">Matched: identical machine code. Effective: same behaviour, but registers or instruction order differ. In progress: annotated but not there yet. Stub: a placeholder so the exe links. {{ game.not_counted }}</p>
 </section>
 {% endif %}
 {% endblock %}

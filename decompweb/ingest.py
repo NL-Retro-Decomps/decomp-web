@@ -7,6 +7,7 @@ Payload (POST /api/ingest), built by tools/publish_progress.py in CI:
       "contributors": ["login", ...],
       "progress": <build/progress.json>
     }
+A game with several programs has a "program" (its id in game.toml) in each function of progress.
 """
 import re
 
@@ -35,7 +36,7 @@ def _text(value, limit):
     return value[:limit]
 
 
-def parse(payload) -> dict:
+def parse(payload, game) -> dict:
     if not isinstance(payload, dict):
         raise InvalidPayload('payload must be an object')
     commit = payload.get('commit')
@@ -79,7 +80,11 @@ def parse(payload) -> dict:
         matching = f.get('matching')
         if matching is not None and not isinstance(matching, (int, float)):
             raise InvalidPayload(f'bad matching for {address}')
-        functions[int(address, 16)] = {
+        try:
+            key = game.key(f.get('program'), int(address, 16))
+        except KeyError:
+            raise InvalidPayload(f'bad program for {address}: {f.get("program")!r}') from None
+        functions[key] = {
             'size': size, 'status': status,
             'matching': None if matching is None else max(0.0, min(1.0, float(matching))),
             'name': _text(f.get('name'), 300), 'hint': _text(f.get('hint'), 300),
@@ -90,9 +95,9 @@ def parse(payload) -> dict:
             'generated_at': _text(progress.get('generated'), 40)}
 
 
-def store(conn, payload) -> dict:
+def store(conn, payload, game) -> dict:
     """Apply one report. Returns a summary; a commit seen before is ignored."""
-    data = parse(payload)
+    data = parse(payload, game)
     now = clock.iso(clock.now())
     with db.transaction(conn):
         if conn.execute('SELECT 1 FROM ingests WHERE commit_sha = ?', (data['commit'],)).fetchone():

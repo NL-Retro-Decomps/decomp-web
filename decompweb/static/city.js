@@ -16,7 +16,10 @@
   const ROWS = [6, 7, 5, 6, 7, 6, 5, 7];
   const GABLES = ['step', 'neck', 'bell', 'spout', 'neck', 'step', 'bell'];
   const FACADES = [1, 3, 2, 4, 1, 2, 3, 4, 2, 1, 4, 3];
-  const hex = (a) => '0x' + a.toString(16).padStart(8, '0');
+  // With several programs, an address holds the program's number above its 32 bits (game.py).
+  const programs = city.dataset.programs ? city.dataset.programs.split(',') : [];
+  const hex = (a) => '0x' + (a % 2 ** 32).toString(16).padStart(8, '0');
+  const url = (a) => '/functions/' + (programs.length ? programs[Math.floor(a / 2 ** 32)] + '/' : '') + hex(a);
   const escapeHtml = (s) => s.replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 
   function say(text, retry) {
@@ -148,7 +151,7 @@
       tip.innerHTML = '<code>' + hex(addr[i]) + '</code>' + label +
         '<span>' + D.size[i].toLocaleString('en') + ' bytes · ' + LABEL[D.status[i]] +
         (hit && hit(i) ? ' · passes your filters' : '') + '</span>' +
-        (opts && opts.link ? '<a href="/functions/' + hex(addr[i]) + '">Open the function page</a>' : '');
+        (opts && opts.link ? '<a href="' + url(addr[i]) + '">Open the function page</a>' : '');
       tip.hidden = false;
       const box = wrap.getBoundingClientRect();
       const r = w.getBoundingClientRect();
@@ -165,7 +168,7 @@
       pinned = false;
     }
 
-    const open = (i) => { location.href = '/functions/' + hex(addr[i]); };
+    const open = (i) => { location.href = url(addr[i]); };
 
     city.addEventListener('pointerdown', (e) => { lastPointer = e.pointerType; });
     city.addEventListener('pointermove', (e) => {

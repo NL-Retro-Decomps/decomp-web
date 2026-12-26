@@ -1,5 +1,6 @@
 """Read-side queries for the pages."""
 from . import scoring
+from .game import PROGRAM_BITS
 
 PAGE_SIZE = 100
 SORTS = {
@@ -9,11 +10,6 @@ SORTS = {
     'matching': 'COALESCE(f.matching, -1) DESC, f.address',
 }
 CLAIM_FILTERS = ('any', 'unclaimed', 'claimed', 'mine')
-
-
-# Good first functions: small virtual methods of a class whose name is known from
-# RTTI (their hint reads 'Class::vtable+0x..'). A preset of the normal filters.
-STARTER_QUERY = 'q=vtable%2B&status=todo&claim=unclaimed&min=12&max=64&sort=size'
 
 
 def latest_ingest(conn):
@@ -126,7 +122,7 @@ def contributor(conn, login):
 WITH_CLAIMS = ' FROM functions f LEFT JOIN claims c ON c.address = f.address AND c.released_at IS NULL'
 
 
-def _filter(q='', status='', claim='any', min_size=None, max_size=None, login=None):
+def _filter(q='', status='', claim='any', min_size=None, max_size=None, login=None, program=None):
     """The WHERE clause and its arguments for the function list's filters."""
     where, args = [], []
     if status in scoring.STATUSES:
@@ -144,11 +140,14 @@ def _filter(q='', status='', claim='any', min_size=None, max_size=None, login=No
         clause = '(f.name LIKE ? ESCAPE \'\\\' OR f.hint LIKE ? ESCAPE \'\\\')'
         like = '%' + text.replace('\\', '\\\\').replace('%', '\\%').replace('_', '\\_') + '%'
         if addr is not None:
-            where.append(f'({clause} OR f.address = ?)')
+            where.append(f'({clause} OR (f.address & {2**PROGRAM_BITS - 1}) = ?)')
             args += [like, like, addr]
         else:
             where.append(clause)
             args += [like, like]
+    if program is not None:
+        where.append(f'(f.address >> {PROGRAM_BITS}) = ?')
+        args.append(program)
     if min_size is not None:
         where.append('f.size >= ?')
         args.append(min_size)

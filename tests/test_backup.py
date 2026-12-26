@@ -4,9 +4,9 @@ from pathlib import Path
 
 import pytest
 
-from grachtenweb import db, ingest
+from decompweb import db, ingest
 
-from .conftest import fn, payload, sha
+from .conftest import GAME, fn, payload, sha
 
 
 def count(settings):
@@ -20,7 +20,7 @@ def count(settings):
 def store(settings, n):
     c = db.connect(settings.db_path)
     try:
-        ingest.store(c, payload([fn(0x401000, 10)], commit=sha(n)))
+        ingest.store(c, payload([fn(0x401000, 10)], commit=sha(n)), GAME)
     finally:
         c.close()
 

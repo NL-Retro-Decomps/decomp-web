@@ -20,7 +20,8 @@ from starlette.concurrency import run_in_threadpool
 from starlette.exceptions import HTTPException as StarletteHTTPException
 from starlette.middleware.sessions import SessionMiddleware
 
-from . import auth, chart, claims, clock, config, db, fx, ingest, queries, scene, scoring
+from . import auth, chart, claims, clock, config, db, fx, ingest, queries, scoring
+from .game import PROGRAM_BITS
 
 # Python's own MIME table has no woff2, and the slim image has no system one to add it.
 mimetypes.add_type('font/woff2', '.woff2')
@@ -36,7 +37,6 @@ CSP = ("default-src 'self'; img-src 'self' https://avatars.githubusercontent.com
 
 # The browser version of the game is WebAssembly.
 PLAY_CSP = CSP.replace("script-src 'self'", "script-src 'self' 'wasm-unsafe-eval'")
-PLAY_FILES = ('cd.js', 'game.js', 'grachtenracer.js', 'grachtenracer.wasm', 'savedgames.js')
 
 STATUS_LABELS = {
     'matched': 'Matched',
@@ -57,7 +57,7 @@ def parse_address(text: str) -> int:
 
 
 def hexaddr(address: int) -> str:
-    return f'0x{address:08x}'
+    return f'0x{address % 2**PROGRAM_BITS:08x}'
 
 
 def scoped(name: str) -> Markup:
@@ -186,16 +186,24 @@ class VersionedFiles(StaticFiles):
         return response
 
 
-def play_address(folder: Path | None) -> str | None:
+class GameFiles(StaticFiles):
+    """The game's own static files, and the shared ones for what the game does not have."""
+
+    def __init__(self, own: Path, shared: Path):
+        super().__init__(directory=own, check_dir=False)
+        self.all_directories = [d for d in (own, shared) if d.is_dir()]
+
+
+def play_address(folder: Path | None, files) -> str | None:
     """Where the site serves the browser version from, or None when it isn't there."""
-    if not folder:
+    if not folder or not files:
         return None
-    missing = [name for name in PLAY_FILES if not (folder / name).is_file()]
+    missing = [name for name in files if not (folder / name).is_file()]
     if missing:
         log.warning('no Play page: %s has no %s', folder, ', '.join(missing))
         return None
     digest = hashlib.sha256()
-    for name in PLAY_FILES:
+    for name in files:
         digest.update((folder / name).read_bytes())
     return f'/play/files/{digest.hexdigest()[:16]}/'
 
@@ -222,11 +230,12 @@ class HeadAsGet:
 
 def create_app(settings=None, http_transport=None) -> FastAPI:
     settings = settings or config.from_env()
+    game = settings.game
     db.init(settings)
 
     app = FastAPI(docs_url=None, redoc_url=None, openapi_url=None)
     app.state.settings = settings
-    app.add_middleware(SessionMiddleware, secret_key=settings.secret_key, session_cookie='grachten_session',
+    app.add_middleware(SessionMiddleware, secret_key=settings.secret_key, session_cookie=game.session_cookie,
                        max_age=30 * 86400, same_site='lax', https_only=settings.secure_cookies)
 
     @app.middleware('http')
@@ -241,18 +250,19 @@ def create_app(settings=None, http_transport=None) -> FastAPI:
         return response
 
     app.add_middleware(HeadAsGet)
-    app.mount('/static', StaticFiles(directory=HERE / 'static'), name='static')
-    play_files = play_address(settings.play_dir)
+    app.mount('/static', GameFiles(game.folder / 'static', HERE / 'static'), name='static')
+    play_files = play_address(settings.play_dir, game.play_files)
     if play_files:
         app.mount(play_files.rstrip('/'), VersionedFiles(directory=settings.play_dir), name='play')
-    templates = Jinja2Templates(directory=HERE / 'templates')
+    templates = Jinja2Templates(directory=[game.folder / 'templates', HERE / 'templates'])
     env = templates.env
     env.filters.update(int=fmt_int, match=fmt_match, points=fmt_points, date=fmt_date, datetime=fmt_datetime,
-                       hexaddr=hexaddr, days_left=days_left, scoped=scoped)
+                       hexaddr=hexaddr, days_left=days_left, scoped=scoped, function_url=game.function_url,
+                       program_file=game.program_file)
     env.globals.update(pct=fmt_pct, label=function_label, label_title=label_title, avatar=avatar, status_labels=STATUS_LABELS,
-                       statuses=scoring.STATUSES, starter_query=queries.STARTER_QUERY, settings=settings, claim_days=claims.CLAIM_DAYS,
+                       statuses=scoring.STATUSES, starter_query=game.starter_query, game=game, settings=settings, claim_days=claims.CLAIM_DAYS,
                        max_claims=claims.MAX_OPEN, tiny_size=scoring.TINY_SIZE, tiny_points=scoring.TINY_POINTS,
-                       scene=scene.SCENE, play_files=play_files)
+                       play_files=play_files)
 
     def get_conn():
         conn = db.connect(settings.db_path)
@@ -345,7 +355,8 @@ def create_app(settings=None, http_transport=None) -> FastAPI:
 
     @app.get('/functions', response_class=HTMLResponse)
     def functions(request: Request, q: str = '', status: str = '', claim: str = 'any',
-                  min: str = '', max: str = '', sort: str = 'address', page: int = 1, conn=Depends(get_conn)):
+                  min: str = '', max: str = '', sort: str = 'address', page: int = 1,
+                  program: str = '', conn=Depends(get_conn)):
         def size(text):
             return int(text) if text.strip().isdigit() else None
         claims.expire(conn)
@@ -353,9 +364,9 @@ def create_app(settings=None, http_transport=None) -> FastAPI:
         claim = claim if claim in queries.CLAIM_FILTERS else 'any'
         if claim == 'mine' and not login:
             claim = 'any'
-        filters = dict(q=q[:100], status=status, claim=claim, min_size=size(min), max_size=size(max), login=login)
+        filters = dict(program=game.program_index(program), q=q[:100], status=status, claim=claim, min_size=size(min), max_size=size(max), login=login)
         result = queries.functions(conn, **filters, sort=sort if sort in queries.SORTS else 'address', page=page)
-        params = {k: v for k, v in {'q': q, 'status': status, 'claim': claim if claim != 'any' else '',
+        params = {k: v for k, v in {'q': q, 'program': program, 'status': status, 'claim': claim if claim != 'any' else '',
                                     'min': min, 'max': max, 'sort': sort if sort != 'address' else ''}.items() if v}
         latest = queries.latest_ingest(conn)
         map_filter = None
@@ -363,17 +374,26 @@ def create_app(settings=None, http_transport=None) -> FastAPI:
             mask, hits = queries.map_mask(conn, **filters)
             map_filter = {'mask': base64.b64encode(mask).decode(), 'hits': hits}
         return render(request, 'functions.html', {
-            **result, 'filters': {'q': q, 'status': status, 'claim': claim, 'min': min, 'max': max, 'sort': sort},
+            **result, 'filters': {'q': q, 'program': program, 'status': status, 'claim': claim, 'min': min, 'max': max, 'sort': sort},
             'query': urlencode(params), 'has_data': latest is not None, 'latest': latest,
             'map_filter': map_filter,
             'my_open': len(claims.open_for(conn, login)) if login else 0,
         }, conn=conn)
 
-    @app.get('/functions/{address}', response_class=HTMLResponse)
-    def function_page(request: Request, address: str, conn=Depends(get_conn)):
-        addr = parse_address(address)
+    # With several programs an address alone is not enough: /functions/<program>/<address>.
+    function_path = '/functions/{program}/{address}' if game.programs else '/functions/{address}'
+
+    def parse_function(program: str, address: str) -> int:
+        try:
+            return game.key(program or None, parse_address(address))
+        except KeyError:
+            raise HTTPException(404) from None
+
+    @app.get(function_path, response_class=HTMLResponse)
+    def function_page(request: Request, address: str, program: str = '', conn=Depends(get_conn)):
+        addr = parse_function(program, address)
         if address != hexaddr(addr):
-            return RedirectResponse(f'/functions/{hexaddr(addr)}', status_code=301)
+            return RedirectResponse(game.function_url(addr), status_code=301)
         claims.expire(conn)
         detail = queries.function_detail(conn, addr)
         if detail is None:
@@ -381,7 +401,8 @@ def create_app(settings=None, http_transport=None) -> FastAPI:
         login = current_login(request)
         return render(request, 'function.html', {
             **detail, 'my_open': len(claims.open_for(conn, login)) if login else 0,
-            'search_url': f'{settings.repo_url}/search?' + urlencode({'q': f'0x{addr:x}', 'type': 'code'}),
+            'search_url': f'{settings.repo_url}/search?' + urlencode({'q': game.search_address(addr), 'type': 'code'}),
+            'search_address': game.search_address(addr),
         }, conn=conn)
 
     @app.get('/scoreboard', response_class=HTMLResponse)
@@ -417,15 +438,15 @@ def create_app(settings=None, http_transport=None) -> FastAPI:
     # --- claims --------------------------------------------------------------
 
     def back_to(address: int, back: str) -> RedirectResponse:
-        target = safe_next(back) if back else f'/functions/{hexaddr(address)}'
+        target = safe_next(back) if back else game.function_url(address)
         return RedirectResponse(target, status_code=303)
 
-    @app.post('/functions/{address}/claim')
-    def claim_function(request: Request, address: str, csrf: str = Form(''), back: str = Form(''),
-                       conn=Depends(get_conn)):
+    @app.post(function_path + '/claim')
+    def claim_function(request: Request, address: str, program: str = '', csrf: str = Form(''),
+                       back: str = Form(''), conn=Depends(get_conn)):
         login = require_login(request)
         check_csrf(request, csrf)
-        addr = parse_address(address)
+        addr = parse_function(program, address)
         try:
             claims.claim(conn, login, addr)
             flash(request, 'ok', f'You claimed {hexaddr(addr)} for {claims.CLAIM_DAYS} days.')
@@ -578,7 +599,7 @@ def create_app(settings=None, http_transport=None) -> FastAPI:
         def run():
             conn = db.connect(settings.db_path)
             try:
-                return ingest.store(conn, payload)
+                return ingest.store(conn, payload, game)
             finally:
                 conn.close()
         try:
@@ -622,7 +643,7 @@ def create_app(settings=None, http_transport=None) -> FastAPI:
     # Browsers ask for /favicon.ico at the root whatever the page links to.
     @app.get('/favicon.ico', include_in_schema=False)
     def favicon():
-        return FileResponse(HERE / 'static' / 'favicon.ico', media_type='image/x-icon',
+        return FileResponse(game.folder / 'static' / 'favicon.ico', media_type='image/x-icon',
                             headers={'Cache-Control': 'public, max-age=86400'})
 
     @app.get('/healthz')

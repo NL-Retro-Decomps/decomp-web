@@ -3,11 +3,12 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>{% block title %}{% endblock %}{% if self.title() %} · {% endif %}Grachten Racer decomp</title>
-  <meta name="description" content="Progress and scoreboard of the community decompilation of Grachten Racer (Davilex, 2000).">
+  <title>{% block title %}{% endblock %}{% if self.title() %} · {% endif %}{{ game.name }} decomp</title>
+  <meta name="description" content="{{ game.description }}">
   <link rel="icon" href="/static/favicon-32.png" sizes="32x32" type="image/png">
   <link rel="apple-touch-icon" href="/static/apple-touch-icon.png">
-  <link rel="stylesheet" href="/static/site.css">
+  <link rel="stylesheet" href="/static/site.css">{% if game.stylesheet %}
+  <link rel="stylesheet" href="/static/{{ game.stylesheet }}">{% endif %}
   {% block head %}{% endblock %}
 </head>
 <body>
@@ -19,8 +20,8 @@
         <img class="cover" src="/static/cover-small.jpg" srcset="/static/cover-small.jpg 288w, /static/cover.jpg 600w"
              sizes="(max-width: 40rem) 64px, (max-width: 64rem) 104px, 136px" width="136" height="136" alt="Box cover of the game">
         <div class="id-text">
-          <a class="title" href="/">Grachten Racer</a>
-          <p class="sub">Community decomp of the Davilex canal racer from 2000, rebuilt in C++ byte for byte</p>
+          <a class="title" href="/">{{ game.name }}</a>
+          <p class="sub">{{ game.tagline }}</p>
         </div>
       </div>
       {% if race %}
@@ -61,15 +62,7 @@
       </div>
     </div>
     <div class="canal">
-      <svg class="skyline" viewBox="0 0 {{ scene.width }} {{ scene.height }}" preserveAspectRatio="xMinYMax slice" aria-hidden="true" focusable="false">
-        <path class="back" d="{{ scene.back }}"/>
-        {% for k, d in scene.facades.items() %}<path class="facade" d="{{ d }}"/>{% endfor %}
-        <path class="windows" d="{{ scene.windows }}"/>
-        <path class="bridge" d="{{ scene.bridge.body }}"/>
-        <path class="under" d="{{ scene.bridge.under }}"/>
-        <path class="railing" d="{{ scene.bridge.railing }}"/>
-        <path class="lantern" d="{{ scene.bridge.lantern }}"/>
-      </svg>
+      {% include 'scene.html' %}
       {% block track %}<div class="water" aria-hidden="true"></div>{% endblock %}
     </div>
   </header>
@@ -85,7 +78,7 @@
   </main>
 
   <footer class="site">
-    <p>A community project to rebuild the source of Grachten Racer (Davilex, 2000) so it compiles to the original exe, byte for byte. Not affiliated with Davilex. No game files are hosted here: everyone uses their own copy. The box cover is Davilex's artwork, shown to identify the game.</p>
+    <p>{{ game.about }}</p>
     <p><a href="{{ settings.repo_url }}">Source on GitHub</a> · <a href="{{ settings.repo_url }}/blob/main/docs/CI.md">How the CI check works</a> · <a href="/api/summary">Progress as JSON</a></p>
   </footer>
   <script src="/static/menu.js" defer></script>

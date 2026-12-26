@@ -3,9 +3,9 @@ import re
 
 from fastapi.testclient import TestClient
 
-from grachtenweb import db, queries, sim
+from decompweb import db, queries, sim
 
-from .conftest import fn, payload, post_ingest, sha
+from .conftest import GAME, fn, payload, post_ingest, sha
 
 
 def build(client, n, matched, effective=0, contributors=('alice',)):
@@ -68,7 +68,8 @@ def test_home_page_without_milestones_has_no_script(client):
 
 
 def test_simulator(tmp_path, monkeypatch):
-    monkeypatch.setenv('GRACHTENWEB_SIM_DATA', str(tmp_path))
+    monkeypatch.setenv('DECOMPWEB_SIM_DATA', str(tmp_path))
+    monkeypatch.setenv('DECOMPWEB_GAME', GAME.id)
     app = sim.make_app()
     with TestClient(app) as c:
         page = c.get('/').text

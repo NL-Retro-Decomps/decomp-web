@@ -21,7 +21,7 @@ from pathlib import Path
 from fontTools import subset
 from fontTools.ttLib import TTFont
 
-OUT = Path(__file__).resolve().parent.parent / 'grachtenweb' / 'static' / 'fonts'
+OUT = Path(__file__).resolve().parent.parent / 'decompweb' / 'static' / 'fonts'
 
 # The "latin" range Google Fonts uses for its own subsets.
 LATIN = ('U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,'

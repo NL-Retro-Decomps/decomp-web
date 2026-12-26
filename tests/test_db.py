@@ -1,6 +1,6 @@
 from concurrent.futures import ThreadPoolExecutor
 
-from grachtenweb import db
+from decompweb import db
 
 
 def test_a_connection_can_move_to_another_thread(settings):

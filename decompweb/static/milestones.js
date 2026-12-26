@@ -10,7 +10,7 @@
 // The Sound switch starts and stops the music for as long as the banner is open; closing the banner ends it all.
 // Browsers can hold sound back until the visitor has clicked: then the banner offers "Play with sound", and the
 // first click or key anywhere (the Sound switch too, which then stays on) starts it.
-// Under `python -m grachtenweb sim` a dev panel adds buttons to reach each checkpoint, and the page reloads
+// Under `python -m decompweb sim` a dev panel adds buttons to reach each checkpoint, and the page reloads
 // when a template, style or script changes.
 (() => {
   const data = JSON.parse(document.getElementById('milestone-data').textContent);

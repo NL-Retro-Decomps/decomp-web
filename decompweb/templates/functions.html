@@ -9,9 +9,16 @@
 <form class="filters" method="get" action="/functions" role="search">
   <div class="field grow">
     <label for="q">Address or name</label>
-    <input id="q" name="q" type="search" value="{{ filters.q }}" placeholder="463d10 or CPickUp" autocomplete="off">
+    <input id="q" name="q" type="search" value="{{ filters.q }}" placeholder="{{ game.search_example }}" autocomplete="off">
   </div>
-  <div class="field">
+  {% if game.programs %}<div class="field">
+    <label for="program">Program</label>
+    <select id="program" name="program">
+      <option value="" {% if not filters.program %}selected{% endif %}>All</option>
+      {% for p in game.programs %}<option value="{{ p.id }}" {% if filters.program == p.id %}selected{% endif %}>{{ p.file }}</option>{% endfor %}
+    </select>
+  </div>
+  {% endif %}<div class="field">
     <label for="status">Status</label>
     <select id="status" name="status">
       <option value="" {% if not filters.status %}selected{% endif %}>Any</option>
@@ -56,7 +63,7 @@
   <h2 id="map-title">Every function is a window</h2>
   <p>One window per function, in address order from the top left to the bottom right. A window lights up when its function matches. Point at a window or tap it to see the function; click it to open its page.{% if map_filter %} <strong>{{ map_filter.hits | int }}</strong> of the {{ latest.game_functions | int }} functions {{ 'passes' if map_filter.hits == 1 else 'pass' }} your filters; every other window is dimmed.{% endif %}</p>
   <div class="city-wrap">
-    <div class="city" hidden tabindex="0" role="group" data-src="/api/map" data-ingest="{{ latest.id }}"{% if map_filter %} data-mask="{{ map_filter.mask }}"{% endif %}
+    <div class="city" hidden tabindex="0" role="group" data-src="/api/map"{% if game.programs %} data-programs="{{ game.programs | map(attribute='id') | join(',') }}"{% endif %} data-ingest="{{ latest.id }}"{% if map_filter %} data-mask="{{ map_filter.mask }}"{% endif %}
          aria-label="Map of all {{ latest.game_functions | int }} functions as windows. Arrow keys move between functions, Page Up and Page Down jump a house, Home and End go to the first and last, Enter opens the function."
          aria-describedby="city-tip"></div>
     <p class="city-status" hidden></p>
@@ -81,11 +88,12 @@
 <p class="count muted" id="results">{{ total | int }} function{{ '' if total == 1 else 's' }}{% if pages > 1 %}, page {{ page }} of {{ pages }}{% endif %}.</p>
 <div class="scroll">
 <table class="functions">
-  <thead><tr><th scope="col">Address</th><th scope="col">Name</th><th scope="col" class="num">Bytes</th><th scope="col">Status</th><th scope="col" class="num">Match</th><th scope="col">Claim</th></tr></thead>
+  <thead><tr><th scope="col">Address</th>{% if game.programs %}<th scope="col">Program</th>{% endif %}<th scope="col">Name</th><th scope="col" class="num">Bytes</th><th scope="col">Status</th><th scope="col" class="num">Match</th><th scope="col">Claim</th></tr></thead>
   <tbody>
   {% for r in rows %}
     <tr>
-      <td><a href="/functions/{{ r.address | hexaddr }}"><code>{{ r.address | hexaddr }}</code></a></td>
+      <td><a href="{{ r.address | function_url }}"><code>{{ r.address | hexaddr }}</code></a></td>{% if game.programs %}
+      <td>{{ r.address | program_file }}</td>{% endif %}
       <td class="name">{{ m.fname(r) }}</td>
       <td class="num">{{ r.size | int }}</td>
       <td>{{ m.status(r.status) }}</td>
