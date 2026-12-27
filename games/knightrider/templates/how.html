@@ -1,0 +1,136 @@
+{% extends 'base.html' %}
+{% block title %}How it works{% endblock %}
+{% block main %}
+<div class="how">
+<h1>How the rebuild works</h1>
+<p class="lead">The whole project on one page. You don't need to know how to program to follow it. Want to help? <a href="/manual">The manual</a> explains the words and ideas in more depth.</p>
+
+<nav class="toc" aria-label="On this page">
+  <a href="#goal">The goal</a>
+  <a href="#loop">The loop</a>
+  <a href="#example">One function, two tries</a>
+  <a href="#hard">What is hard</a>
+  <a href="#people">Who does the work</a>
+  <a href="#numbers">The numbers</a>
+  <a href="#notice">What this is, and is not</a>
+</nav>
+
+<section id="goal" aria-labelledby="goal-title">
+  <h2 id="goal-title">The goal: the same bytes</h2>
+  <div class="prose">
+    <p>Davilex never released the source code of Knight Rider: The Game. What is on the CD is one program, as the machine code the compiler made from that source in 2002, without the comments and most of the names the programmers wrote. It holds code of several makers:</p>
+  </div>
+  <dl class="facts">
+    <div><dt>Davilex</dt><dd>The game itself, and the part of the engine Davilex wrote <span class="muted">· this is what we rebuild</span></dd></div>
+    <div><dt>NetImmerse 4.2.2</dt><dd>The 3D graphics <span class="muted">· a library Davilex bought</span></dd></div>
+    <div><dt>Ipion</dt><dd>The physics <span class="muted">· a library Davilex bought</span></dd></div>
+    <div><dt>Microsoft</dt><dd>The standard functions of C++ <span class="muted">· came with the compiler</span></dd></div>
+  </dl>
+  <div class="prose after-facts">
+    <p>We write that source code again, one function at a time. A function counts when ours, compiled with the same compiler (Visual C++ 6.0 with Service Pack 3), gives exactly the same machine code as the original. Code that only does the same thing is not enough: the instructions have to be the same, in the same order.</p>
+    <p>Why so strict? Because then nobody has to judge whether a function is right. Anyone with the game and the compilers can check it.</p>
+  </div>
+  <figure class="panel pair">
+    <div>
+      <p class="pair-label">In the original Knight Rider.exe</p>
+<pre><code>mov  eax, dword ptr [ecx + 0x10]
+mov  ecx, dword ptr [esp + 4]
+mov  eax, dword ptr [eax + ecx*4]
+ret  4</code></pre>
+    </div>
+    <div>
+      <p class="pair-label">What we write</p>
+<pre><code>IniSection* CDaviIniFile::Section(
+    int p_index) const
+{
+    return m_sections[p_index];
+}</code></pre>
+    </div>
+    <figcaption class="note">A whole function, 13 bytes. A settings file has sections, and this returns one of them by its number. The class name <code>CDaviIniFile</code> is in the program; the other names are ours.</figcaption>
+  </figure>
+</section>
+
+<section id="loop" aria-labelledby="loop-title">
+  <h2 id="loop-title">The loop</h2>
+  <p class="prose">Every function goes through the same steps.</p>
+  <ol class="steps">
+    <li><strong>Pick a function</strong> from the <a href="/functions">list of all functions</a>, and claim it so nobody else works on the same one.</li>
+    <li><strong>Read the machine code</strong> of that function in the original program.</li>
+    <li><strong>Write C++</strong> that should give the same code.</li>
+    <li><strong>Compile and compare.</strong> A tool puts our instructions next to the original's and marks every difference. Change the source and compare again, until nothing differs.</li>
+    <li><strong>Open a pull request</strong> on GitHub. A maintainer reads the change, and our own server builds the program and checks that no other function got worse.</li>
+    <li><strong>Merged.</strong> The build of the main branch reports to this site, and the progress and the <a href="/scoreboard">scoreboard</a> update.</li>
+  </ol>
+  <p class="note">The tools for each step are in the manual: <a href="/manual#tools">the tools</a>.</p>
+</section>
+
+<section id="example" aria-labelledby="example-title">
+  <h2 id="example-title">One function, two tries</h2>
+  <p class="prose">Many objects in the game count how many places still use them. This function takes one off the count, and removes the object when nobody uses it any more. In <code>Knight Rider.exe</code> it is 27 bytes. We compiled both of these with Visual C++ 6.0.</p>
+  <div class="split tries">
+    <article class="panel try">
+      <h3>Try 1</h3>
+<pre><code>if (--m_refs == 0) {
+    delete this;
+}</code></pre>
+      <p class="verdict"><span class="status s-partial">In progress</span> This gives 20 bytes. It counts and removes as it should, but the original writes one more number to memory before it removes the object: -1.</p>
+    </article>
+    <article class="panel try">
+      <h3>Try 2</h3>
+<pre><code>if (--m_refs == 0) {
+    m_refs = -1;
+    delete this;
+}</code></pre>
+      <p class="verdict"><span class="status s-matched">Matched</span> With the count set to -1 first, every instruction is the original's.</p>
+    </article>
+  </div>
+  <p class="note">In our source it is in <a href="{{ settings.repo_url }}/blob/main/src/knightrider/davi_rc.h">src/knightrider/davi_rc.h</a>, as <code>CDaviRC::Release</code>. The name <code>Release</code> is ours.</p>
+</section>
+
+<section id="hard" aria-labelledby="hard-title">
+  <h2 id="hard-title">What is hard</h2>
+  <div class="prose">
+    <p>Many ways of writing the same thing give different machine code, as the two tries above show, and we have to find one that gives the original's. That means learning the habits of these compilers; the manual explains <a href="/manual#hard">why it is hard</a>.</p>
+    <p>The program still has the names of 793 classes. The names of functions, variables and source files are gone, so those in our source are guesses (<a href="/manual#matching">more in the manual</a>).</p>
+  </div>
+</section>
+
+<section id="people" aria-labelledby="people-title">
+  <h2 id="people-title">Who does the work</h2>
+  <div class="prose">
+    <p>People, each with their own copy of the game. Anyone can join: sign in with GitHub, claim a function, and send a pull request.</p>
+    <p>Some people work with an AI assistant. That is allowed, under the same rules: only an exact match counts, and the person runs the comparison, says that an assistant helped, and answers the review questions. <a href="{{ settings.repo_url }}/blob/main/AGENTS.md">AGENTS.md</a> tells the assistant how this project works.</p>
+  </div>
+</section>
+
+<section id="numbers" aria-labelledby="numbers-title">
+  <h2 id="numbers-title">The numbers</h2>
+  <dl class="facts">
+    <div><dt>Matched</dt><dd>The function gives exactly the original's machine code</dd></div>
+    <div><dt>Effective</dt><dd>Same behaviour, but registers or order still differ</dd></div>
+    <div><dt>Progress</dt><dd>Counted in bytes of game code, so a big function weighs more than a small one</dd></div>
+    <div><dt>Not counted</dt><dd>4,145 functions of Microsoft, NetImmerse and Ipion, and 20 KB that the copy protection of the CD scrambled</dd></div>
+    {% if race %}<div><dt>Game code</dt><dd>{{ race.game_functions | int }} functions <span class="muted">· {{ race.game_bytes | int }} bytes</span></dd></div>{% endif %}
+  </dl>
+  <p class="note">Points: a function is worth its size in bytes, and an effective match half of it. <a href="/scoreboard">The scoreboard</a> has the details.</p>
+</section>
+
+<section id="notice" aria-labelledby="notice-title">
+  <h2 id="notice-title">What this is, and is not</h2>
+  <div class="prose">
+    <p>A fan project to preserve and understand the game. It is not affiliated with Davilex or Universal. The repository holds the source we wrote, our notes and our tools: no game files, no programs, no music or graphics. To build or play anything, you need your own copy of the game.</p>
+    <p>Our code is published under the MIT license. The game, its name and its artwork are not ours.</p>
+    <p>If you hold rights to Knight Rider: The Game and have a concern, please <a href="{{ settings.repo_url }}/issues">open an issue on GitHub</a>. We respond quickly: while we talk, we take the repository and this site private, and we follow a reasonable request.</p>
+  </div>
+</section>
+
+<section class="panel enter" aria-labelledby="help-title">
+  <h2 id="help-title">Want to help?</h2>
+  <ul>
+    <li><a href="/functions?{{ starter_query }}">Good first functions</a>: small ones, close to a class we know</li>
+    <li><a href="{{ settings.repo_url }}/blob/main/CONTRIBUTING.md">CONTRIBUTING.md</a>: how to match a function and open a pull request</li>
+    <li><a href="https://github.com/NL-Retro-Decomps/grachtenracer/blob/main/docs/LEARN.md">Learn to decompile</a>: videos, guides and references for beginners, from Grachten Racer</li>
+  </ul>
+</section>
+</div>
+{% endblock %}
