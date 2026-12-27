@@ -1,0 +1,112 @@
+/* Knight Rider: the same CD menu as site.css, on a desert highway into the city.
+   Black and red come from the box. Direction: DESIGN.md next to game.toml. */
+:root {
+  --page: #f3ebe4;          /* desert dust */
+  --panel: #fffaf6;
+  --panel-2: #f6ebe3;
+  --line: #dccabe;
+  --ink: #1c1113;
+  --muted: #574648;
+  --link: #a3121c;
+  --button: #1d1e24;        /* the paint of the car */
+  --button-hi: #555763;
+  --button-lo: #060608;
+  --button-hover: #33353f;
+  --accent: #ff4534;        /* the light in its nose */
+  --on-accent: #14080a;
+  --matched: #b35c00;
+  --effective: #007f86;
+  --track: #e6d6ca;
+  --focus: #a3121c;
+  --drop: rgba(28, 17, 19, .24);
+  --sky-top: #f8e3cf;
+  --sky-mid: #f5b597;
+  --sky-low: #ee7d62;
+  --on-sky: #1c1113;
+  --on-sky-muted: #40222a;
+  --band: 84px;
+  --water: #2e2d32;         /* here it is the road */
+  --water-line: #7d7b83;
+  /* Standings, the city map and the chart's label: by day here, by night in theme-dark.css */
+  --hud-bg: #fffaf6;
+  --hud-line: #dccabe;
+  --hud-ink: #1c1113;
+  --hud-muted: #574648;
+  --hud-gold: #ffa21f;
+  --hud-link: #a3121c;
+  --city-f1: #e9d3c5;
+  --city-f2: #dcdbdc;
+  --city-f3: #efdccb;
+  --city-f4: #d3cfd3;
+  --city-glass: #aaa3a1;
+  --city-lit: #b84300;
+  --city-glow: rgba(255, 130, 40, .6);
+  --city-eff: #007f86;
+  --city-hit: #1d1e24;
+  --city-canal: #6d6b73;
+  --city-quay: #a99a8d;
+  --v-sun: #fff0c9;
+  --v-hill: #d9735c;
+  --v-rock: #b4513f;
+  --v-sand: #c98a63;
+  --v-wire: #55303a;
+  --v-town: #7b5560;
+  --v-town2: #654450;
+  --v-far: #1b161b;
+  --v-mark: #f6e6d8;
+  --v-tree: #3f5a41;
+  --v-lamp: #d3131f;
+  --v-win: #f7cda6;
+}
+.v-sun { fill: var(--v-sun); }
+.v-hill { fill: var(--v-hill); }
+.v-rock { fill: var(--v-rock); }
+.v-sand { fill: var(--v-sand); }
+.v-wire { fill: var(--v-wire); }
+.v-town { fill: var(--v-town); }
+.v-town2 { fill: var(--v-town2); }
+.v-far { fill: var(--v-far); }
+.v-mark { fill: var(--v-mark); }
+.v-tree { fill: var(--v-tree); }
+.v-lamp { fill: var(--v-lamp); }
+.v-win { fill: var(--v-win); }
+
+/* The whole road fits the window; on narrow screens it shows the start. */
+@media (min-width: 64.01rem) { .skyline { height: auto; aspect-ratio: 1600 / 104; } }
+
+/* The road, with the dashes of its middle line */
+.water, .track { background: var(--water); border-top-color: #141317; }
+.water { background: repeating-linear-gradient(90deg, #e3b64a 0 26px, transparent 26px 60px) 0 50% / 100% 2px no-repeat, var(--water); }
+/* The road is dark in both modes, so the names and numbers on it are light in both. */
+.track { align-content: center; --hud-gold: #ffb84a; --hud-muted: #cfc8c8; }
+.lane { margin-top: 4px; }
+.start, .end { white-space: nowrap; }
+
+.boat-at { bottom: -7px; }
+/* The car is black on a dark road, so it has a light outline. */
+.v-body { fill: #0c0c0f; stroke: #c9c6cc; stroke-width: .7; }
+.v-glass { fill: #5b6b7d; }
+.v-door { fill: none; stroke: #4b4a52; stroke-width: .5; }
+.v-scan { fill: #ff4534; }
+.v-tail { fill: #b3202a; }
+.v-cap { fill: #0c0c0f; }
+.v-tyre { fill: #0c0c0f; stroke: #c9c6cc; stroke-width: .7; }
+.v-hub { fill: #c9c6cc; }
+
+/* The map: office blocks with flat roofs, steps and masts */
+.g-step .gable { clip-path: polygon(0 100%, 0 70%, 100% 70%, 100% 100%); }
+.g-neck .gable { clip-path: polygon(0 100%, 0 75%, 25% 75%, 25% 40%, 75% 40%, 75% 75%, 100% 75%, 100% 100%); }
+.g-bell .gable { clip-path: polygon(0 100%, 0 75%, 47% 75%, 47% 5%, 53% 5%, 53% 75%, 100% 75%, 100% 100%); }
+.g-spout .gable { clip-path: polygon(0 100%, 0 80%, 60% 80%, 60% 50%, 90% 50%, 90% 80%, 100% 80%, 100% 100%); }
+
+@media (max-width: 40rem) {
+  /* The two names go under the road, so the track gets the full width. */
+  .track { grid-template-columns: 1fr 1fr; gap: 14px 1rem; }
+  .lane { grid-column: 1 / -1; grid-row: 1; margin: 20px 14px 0 0; }
+  .start, .end { grid-row: 2; font-size: .72rem; }
+  .end { text-align: right; padding: 0; }
+  .boat { width: 66px; height: 24px; }
+  .boat-at { left: max(-6px, calc(var(--at) - 66px)); bottom: -5px; }
+}
+
+.how .after-facts { margin-top: 1.6rem; }
