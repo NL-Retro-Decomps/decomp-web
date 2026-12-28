@@ -68,8 +68,26 @@
     $(input).addEventListener('change', () => copy($(input), importer));
   }
 
+  const licenceDialog = $('licence-dialog');
+  const closeLicence = () => {
+    if (!licenceDialog) return;
+    if (typeof licenceDialog.close === 'function') licenceDialog.close();
+    else licenceDialog.removeAttribute('open');
+  };
+  if ($('open-licence') && licenceDialog) {
+    $('open-licence').addEventListener('click', () => {
+      if (typeof licenceDialog.showModal === 'function') licenceDialog.showModal();
+      else licenceDialog.setAttribute('open', '');
+    });
+    $('close-licence').addEventListener('click', closeLicence);
+    licenceDialog.addEventListener('click', (event) => {
+      if (event.target === licenceDialog) closeLicence();
+    });
+  }
+
   const start = (fullScreen) => {
     fail('');
+    closeLicence();
     document.documentElement.classList.add('playing');
     $('canvas').focus();
     game.start(fullScreen);
