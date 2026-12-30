@@ -5,6 +5,8 @@ import sqlite3
 import time
 from pathlib import Path
 
+from . import scoring
+
 log = logging.getLogger(__name__)
 
 RESTORE_MARKER = '.restored'
@@ -32,7 +34,7 @@ CREATE TABLE IF NOT EXISTS ingests (
     effective_bytes     INTEGER NOT NULL
 );
 
--- The people credited for an ingest: the PR author and co-authors, bots left out.
+-- The people credited for an ingest: the PR author and co-authors, bots and AI assistants left out.
 CREATE TABLE IF NOT EXISTS ingest_contributors (
     ingest_id INTEGER NOT NULL REFERENCES ingests(id),
     login     TEXT NOT NULL COLLATE NOCASE,
@@ -138,8 +140,34 @@ def init(settings) -> None:
     try:
         conn.execute('PRAGMA journal_mode = WAL')
         conn.executescript(SCHEMA)
+        remove_ai_credit(conn)
     finally:
         conn.close()
+
+
+def remove_ai_credit(conn) -> int:
+    """Give points that went to AI assistants to the people they were split with. Returns the awards removed.
+
+    Runs at every start, so it also repairs a restored backup and points given
+    before a login was added to scoring.AI_LOGINS.
+    """
+    logins = sorted(scoring.AI_LOGINS)
+    is_ai = f"login IN ({','.join('?' * len(logins))})"
+    with transaction(conn):
+        rows = conn.execute(f'SELECT ingest_id, address, kind, SUM(points) AS points, COUNT(*) AS n FROM awards'
+                            f' WHERE {is_ai} GROUP BY ingest_id, address, kind', logins).fetchall()
+        conn.execute(f'DELETE FROM awards WHERE {is_ai}', logins)
+        conn.execute(f'DELETE FROM ingest_contributors WHERE {is_ai}', logins)
+        for r in rows:
+            people = [p['id'] for p in conn.execute(
+                'SELECT id FROM awards WHERE ingest_id = ? AND address = ? AND kind = ?',
+                (r['ingest_id'], r['address'], r['kind']))]
+            conn.executemany('UPDATE awards SET points = points + ? WHERE id = ?',
+                             [(r['points'] / len(people), p) for p in people])
+    removed = sum(r['n'] for r in rows)
+    if removed:
+        log.warning('Removed %d awards of AI assistants; their points went to the co-authors', removed)
+    return removed
 
 
 def get_meta(conn, key, default=None):

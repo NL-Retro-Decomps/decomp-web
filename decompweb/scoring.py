@@ -7,9 +7,14 @@
 - The first PR that makes it `effective` (same behaviour, different register
   allocation or order) gets half. The PR that later finishes it to 100% gets
   the other half.
-- Points go to the PR author and co-authors, split equally. Bots get nothing.
+- Points go to the PR author and co-authors, split equally. Bots and AI
+  assistants get nothing: their share goes to the people.
 - Points are never taken back when a function gets worse again.
 """
+
+# GitHub accounts of AI assistants, in lower case. Tools add them as co-authors with an
+# ordinary noreply address, so their logins don't end in "[bot]".
+AI_LOGINS = frozenset({'claude', 'codex', 'copilot', 'copilot-swe-agent', 'cursoragent'})
 
 TINY_SIZE = 8
 TINY_POINTS = 4

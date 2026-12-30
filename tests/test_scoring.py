@@ -1,6 +1,6 @@
 import pytest
 
-from decompweb import claims, db, ingest
+from decompweb import claims, db, ingest, scoring
 from decompweb.scoring import awards_for, value
 
 from .conftest import GAME, fn, payload, sha
@@ -68,6 +68,30 @@ def test_points_are_split_between_coauthors_and_bots_get_nothing(conn):
     ingest.store(conn, payload([fn(0x401000, 90, 'matched', 1.0)], commit=sha(1),
                                contributors=['alice', 'Bob', 'bob', 'dependabot[bot]', 'carol']), GAME)
     assert points(conn) == {'alice': 30, 'Bob': 30, 'carol': 30}
+
+
+def test_ai_assistants_get_nothing(conn):
+    ingest.store(conn, payload([fn(0x401000, 90, 'matched', 1.0)], commit=sha(1),
+                               contributors=['alice', 'Copilot', 'claude']), GAME)
+    assert points(conn) == {'alice': 90}
+    assert [r['login'] for r in conn.execute('SELECT login FROM ingest_contributors')] == ['alice']
+
+
+def test_points_ai_assistants_already_have_go_to_the_people(conn, settings, monkeypatch):
+    with monkeypatch.context() as m:
+        m.setattr(scoring, 'AI_LOGINS', frozenset())
+        ingest.store(conn, payload([fn(0x401000, 24, 'matched', 1.0), fn(0x401100, 126, 'effective', 0.9)],
+                                   commit=sha(1), contributors=['alice', 'Copilot']), GAME)
+        ingest.store(conn, payload([fn(0x401000, 24, 'matched', 1.0), fn(0x401100, 126, 'matched', 1.0)],
+                                   commit=sha(2), contributors=['bob', 'carol', 'Copilot']), GAME)
+        ingest.store(conn, payload([fn(0x401000, 24, 'matched', 1.0), fn(0x401100, 126, 'matched', 1.0),
+                                    fn(0x401200, 50, 'matched', 1.0)],
+                                   commit=sha(3), contributors=['Copilot']), GAME)
+    assert points(conn)['Copilot'] == 43.5 + 21 + 50
+    for _ in range(2):  # the second start changes nothing
+        db.init(settings)
+        assert points(conn) == {'alice': 87, 'bob': 31.5, 'carol': 31.5}
+        assert conn.execute("SELECT 1 FROM ingest_contributors WHERE login = 'copilot'").fetchone() is None
 
 
 def test_no_contributors_means_no_points_but_progress_counts(conn):
