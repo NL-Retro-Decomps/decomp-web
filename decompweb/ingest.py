@@ -24,8 +24,8 @@ class InvalidPayload(ValueError):
 
 
 def is_person(login) -> bool:
-    """GitHub logins of people. Bots ("name[bot]") don't match."""
-    return isinstance(login, str) and bool(LOGIN_RE.match(login))
+    """GitHub logins of people. Bots ("name[bot]") and AI assistants don't match."""
+    return isinstance(login, str) and bool(LOGIN_RE.match(login)) and login.lower() not in scoring.AI_LOGINS
 
 
 def _text(value, limit):
