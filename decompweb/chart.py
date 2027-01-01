@@ -50,7 +50,7 @@ def progress_chart(points: list) -> dict | None:
     values = [100 * p['matched_bytes'] / p['game_bytes'] if p['game_bytes'] else 0.0 for p in points]
     t0, t1 = times[0], times[-1]
     span = (t1 - t0) or 1.0
-    ymax = nice_max(max(values) * 1.1)
+    ymax = min(nice_max(max(values) * 1.1), 100)
     pw, ph = W - LEFT - RIGHT, H - TOP - BOTTOM
 
     def x(t):

@@ -373,3 +373,14 @@ def test_a_share_shows_100_percent_only_when_everything_matches():
     assert webapp.fmt_pct(29, 100) == '29%'
     assert webapp.fmt_pct(0, 0) == webapp.fmt_pct(0, 100) == '0%'
     assert webapp.chart.floor_pct(100 * 836691 / 836692, 3) == 99.999
+
+
+def test_the_chart_axis_stops_at_100_percent():
+    def ticks(*matched):
+        rows = [{'received_at': f'2027-01-01T1{i}:00:00Z', 'matched_bytes': m, 'game_bytes': 836692,
+                 'pr_number': None, 'matched_functions': 1} for i, m in enumerate(matched)]
+        c = webapp.chart.progress_chart(rows)
+        assert c['end']['y'] >= c['top']
+        return [g['label'] for g in c['grid']]
+    assert ticks(30000, 836163) == ticks(30000, 836692) == ['0%', '25%', '50%', '75%', '100%']
+    assert ticks(10000, 30000)[-1] == '5%'          # a low share still gets a close-up axis
