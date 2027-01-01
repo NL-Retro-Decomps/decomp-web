@@ -39,10 +39,10 @@
     <p class="cp-line"><span class="part"><strong>{{ matched.bytes | int }}</strong> of {{ checkpoint.bytes | int }} bytes</span> <span class="sep" aria-hidden="true">·</span> <span class="part"><strong>{{ checkpoint.to_go | int }}</strong> to go</span></p>
     <p class="cp-note">A checkpoint every 10% of the game code; only matched bytes count. Last build of main: {{ latest.received_at | datetime }}, {{ m.pr_link(latest.pr_number, latest.commit_sha) }}.</p>
   </div>
-  <div class="cp-meter" role="img" aria-label="{{ '%.1f' | format(checkpoint.toward) }}% of the way from {{ checkpoint.at - 10 }}% to {{ checkpoint.at }}%">
+  <div class="cp-meter" role="img" aria-label="{{ '%.1f' | format(floor_pct(checkpoint.toward, 1)) }}% of the way from {{ checkpoint.at - 10 }}% to {{ checkpoint.at }}%">
     <div class="cp-bar"><span class="cp-fill" style="--w: {{ checkpoint.toward }}%"></span>{% for k in range(1, 10) %}<span style="--at: {{ k * 10 }}%"></span>{% endfor %}</div>
     <div class="cp-scale" aria-hidden="true"><span>{{ checkpoint.at - 10 }}%</span><span>{{ checkpoint.at }}%</span></div>
-    <p class="cp-pct" aria-hidden="true">{{ '%.1f' | format(checkpoint.toward) }}<span>% of the way</span></p>
+    <p class="cp-pct" aria-hidden="true">{{ '%.1f' | format(floor_pct(checkpoint.toward, 1)) }}<span>% of the way</span></p>
   </div>
 </section>
 {% else %}
