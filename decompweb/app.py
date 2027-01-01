@@ -86,13 +86,8 @@ def fmt_points(p) -> str:
     return f'{p:,.0f}' if p == int(p) else f'{p:,.1f}'
 
 
-def fmt_pct(part, whole, digits=None) -> str:
-    if not whole:
-        return '0%'
-    v = 100 * part / whole
-    if digits is None:
-        digits = 3 if v < 1 else 1 if v < 10 else 0
-    return f'{v:.{digits}f}%'
+def fmt_pct(part, whole) -> str:
+    return chart.pct_label(100 * part / whole) if whole else '0%'
 
 
 def fmt_match(matching: float) -> str:
@@ -272,7 +267,7 @@ def create_app(settings=None, http_transport=None) -> FastAPI:
     env.filters.update(int=fmt_int, match=fmt_match, points=fmt_points, date=fmt_date, datetime=fmt_datetime,
                        hexaddr=hexaddr, days_left=days_left, scoped=scoped, function_url=game.function_url,
                        program_file=game.program_file)
-    env.globals.update(pct=fmt_pct, label=function_label, label_title=label_title, avatar=avatar, status_labels=STATUS_LABELS,
+    env.globals.update(pct=fmt_pct, floor_pct=chart.floor_pct, label=function_label, label_title=label_title, avatar=avatar, status_labels=STATUS_LABELS,
                        statuses=scoring.STATUSES, starter_query=game.starter_query, game=game, settings=settings, claim_days=claims.CLAIM_DAYS,
                        max_claims=claims.MAX_OPEN, tiny_size=scoring.TINY_SIZE, tiny_points=scoring.TINY_POINTS,
                        play_files=play_files)
@@ -635,7 +630,7 @@ def create_app(settings=None, http_transport=None) -> FastAPI:
             'game': {'functions': latest['game_functions'], 'bytes': latest['game_bytes']},
             'matched': {'functions': latest['matched_functions'], 'bytes': latest['matched_bytes']},
             'effective': {'functions': latest['effective_functions'], 'bytes': latest['effective_bytes']},
-            'matched_bytes_pct': round(100 * latest['matched_bytes'] / latest['game_bytes'], 3),
+            'matched_bytes_pct': chart.floor_pct(100 * latest['matched_bytes'] / latest['game_bytes'], 3),
         }, headers=headers)
 
     @app.get('/api/map')

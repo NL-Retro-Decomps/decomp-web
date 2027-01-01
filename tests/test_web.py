@@ -362,3 +362,14 @@ def test_the_account_menu_is_for_who_signed_in(client, github):
     page = client.get('/').text
     assert 'class="signin"' not in page and 'action="/logout"' in page and '>My claims</a>' in page
     assert 'href="/admin"' not in page
+
+
+def test_a_share_shows_100_percent_only_when_everything_matches():
+    assert webapp.fmt_pct(836163, 836692) == '99.9%'
+    assert webapp.fmt_pct(836691, 836692) == '99.9%'
+    assert webapp.fmt_pct(836692, 836692) == '100%'
+    assert webapp.fmt_pct(99, 100) == '99.0%'
+    assert webapp.fmt_pct(899, 1000) == '89%'       # not 90% before that checkpoint
+    assert webapp.fmt_pct(29, 100) == '29%'
+    assert webapp.fmt_pct(0, 0) == webapp.fmt_pct(0, 100) == '0%'
+    assert webapp.chart.floor_pct(100 * 836691 / 836692, 3) == 99.999

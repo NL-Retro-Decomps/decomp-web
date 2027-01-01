@@ -24,11 +24,17 @@ def nice_max(value: float) -> float:
     return 10 * exp
 
 
+def floor_pct(v: float, digits: int) -> float:
+    """v rounded down, so a share never shows as more than it is: 100 only when everything is done."""
+    scale = 10 ** digits
+    return math.floor(v * scale + 1e-9) / scale
+
+
 def pct_label(v: float) -> str:
     if v == 0:
         return '0%'
-    digits = 3 if v < 1 else 1 if v < 10 else 0
-    return f'{v:.{digits}f}%'
+    digits = 3 if v < 1 else 1 if v < 10 or 99 <= v < 100 else 0
+    return f'{floor_pct(v, digits):.{digits}f}%'
 
 
 def tick_label(v: float) -> str:
