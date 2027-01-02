@@ -3,6 +3,8 @@
 #   docker build --target app .    builds the site without the Play page
 #   docker build --build-context port=../port --build-context src=../src .
 #                                  builds Grachten Racer's site with it, from its port/ and src/
+#   the same with --build-arg GAME=vakantieracer
+#                                  builds Vakantie Racer's site, from its port/ and src/
 FROM python:3.13-slim AS base
 ENV PYTHONDONTWRITEBYTECODE=1 PYTHONUNBUFFERED=1 PIP_NO_CACHE_DIR=1 PIP_DISABLE_PIP_VERSION_CHECK=1
 WORKDIR /app
@@ -32,10 +34,13 @@ CMD ["python", "-m", "decompweb", "serve"]
 FROM emscripten/emsdk@sha256:b65cf3fb6a6737d45401458342164e1e5a1f20b5917bc4dc6c445bae6a0f10c1 AS game
 COPY --from=port . /repo/port
 COPY --from=src . /repo/src
-RUN emcmake cmake -S /repo/port -B /build -DCMAKE_BUILD_TYPE=Release \
- && cmake --build /build -j 4 --target grachtenracer
+ARG GAME=grachtenracer
+# The ports also copy the licence from the top of their repository, which isn't in these two folders. The site links to it.
+RUN mkdir -p /repo/LICENSES && touch /repo/LICENSE /repo/NOTICE.md /repo/LICENSES/MIT.txt \
+ && emcmake cmake -S /repo/port -B /build -DCMAKE_BUILD_TYPE=Release \
+ && cmake --build /build -j 4 --target "$GAME"
 
 FROM app AS site
-COPY --from=game /build/site/cd.js /build/site/game.js /build/site/grachtenracer.js /build/site/grachtenracer.wasm \
-     /build/site/savedgames.js /app/play/
-ENV DECOMPWEB_PLAY=/app/play DECOMPWEB_GAME=grachtenracer
+ARG GAME=grachtenracer
+COPY --from=game /build/site/*.js /build/site/*.wasm /app/play/
+ENV DECOMPWEB_PLAY=/app/play DECOMPWEB_GAME=$GAME
