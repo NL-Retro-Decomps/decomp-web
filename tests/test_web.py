@@ -5,7 +5,7 @@ import re
 
 import pytest
 
-from decompweb import app as webapp, clock
+from decompweb import app as webapp
 
 from .conftest import GAME, TOKEN, csrf_of, fn, payload, post_ingest, sha, sign_in
 
@@ -248,34 +248,12 @@ def test_security_headers(client):
 
 # --- Sign-in and claims -----------------------------------------------------------------
 
-def test_sign_in_and_claim(client, github):
+def test_sign_in(client, github):
     seed(client)
     r = sign_in(client, github, 'carol', 1003)
     assert r.headers['location'] == '/functions'
-    assert 'Signed in as carol' in client.get('/functions').text
-    token = csrf_of(client)
-
-    r = client.post('/functions/0x00401300/claim', data={'csrf': token}, follow_redirects=False)
-    assert r.status_code == 303
-    page = client.get('/functions/0x00401300').text
-    assert 'claimed this function' in page and 'Extend 7 days' in page
-
-    mine = client.get('/functions', params={'claim': 'mine'}).text
-    assert '0x00401300' in mine and '0x00401200' not in mine
-
-    claim_id = re.search(r'/claims/(\d+)/release', page).group(1)
-    r = client.post(f'/claims/{claim_id}/release', data={'csrf': token}, follow_redirects=False)
-    assert r.status_code == 303
-    assert 'Nobody has claimed it' in client.get('/functions/0x00401300').text
-
-
-def test_forms_need_csrf_and_sign_in(client, github):
-    seed(client)
-    r = client.post('/functions/0x00401300/claim', data={}, follow_redirects=False)
-    assert r.status_code == 303 and r.headers['location'].startswith('/login')
-    sign_in(client, github)
-    r = client.post('/functions/0x00401300/claim', data={'csrf': 'forged'})
-    assert r.status_code == 403
+    page = client.get('/functions').text
+    assert 'Signed in as carol' in page and '<button class="small secondary"' not in page  # no claim buttons
 
 
 def test_oauth_state_must_match(client):

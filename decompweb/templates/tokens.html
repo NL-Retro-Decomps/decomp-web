@@ -1,0 +1,45 @@
+{% extends 'base.html' %}
+{% import 'macros.html' as m with context %}
+{% block title %}Claim tokens{% endblock %}
+{% block main %}
+<p class="crumb"><a href="/claims">Claims</a></p>
+<h1>Claim tokens</h1>
+<p class="lead">A token lets a program on your computer, such as your AI assistant, manage your claims here. It can do nothing else, here or on GitHub.</p>
+
+{% if created %}
+<section class="panel how" aria-labelledby="new-title">
+  <h2 id="new-title">Your new token</h2>
+  <p>Copy it now: this site keeps only a hash, so it can't show the token again. Keep it out of the repository.</p>
+  <pre class="prose-pre new-token" tabindex="0"><code>{{ created }}</code></pre>
+</section>
+{% endif %}
+
+<section aria-labelledby="make-title">
+  <h2 id="make-title">Make a token</h2>
+  <form class="inline-form" method="post" action="/tokens">
+    <input type="hidden" name="csrf" value="{{ csrf }}">
+    <label for="token-name">What it is for</label>
+    <input id="token-name" name="name" required maxlength="60" placeholder="laptop" autocomplete="off">
+    <button type="submit">Make token</button>
+  </form>
+</section>
+
+<section aria-labelledby="have-title">
+  <h2 id="have-title">Your tokens</h2>
+  {% if tokens %}
+  <div class="scroll">
+  <table>
+    <thead><tr><th scope="col">For</th><th scope="col">Made</th><th scope="col">Last used</th><th scope="col"><span class="visually-hidden">Action</span></th></tr></thead>
+    <tbody>
+      {% for t in tokens %}
+      <tr><td>{{ t.name }}</td><td>{{ t.created_at | date }}</td><td>{{ t.last_used_at | datetime if t.last_used_at else 'never' }}</td>
+        <td><form method="post" action="/tokens/{{ t.id }}/withdraw"><input type="hidden" name="csrf" value="{{ csrf }}"><button class="small secondary" type="submit" aria-label="Withdraw token {{ t.name }}">Withdraw</button></form></td></tr>
+      {% endfor %}
+    </tbody>
+  </table>
+  </div>
+  {% else %}
+  <p class="empty">You have no tokens.</p>
+  {% endif %}
+</section>
+{% endblock %}

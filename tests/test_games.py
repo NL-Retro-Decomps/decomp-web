@@ -25,7 +25,7 @@ def test_every_page_opens(tmp_path, game_id):
                                 'DECOMPWEB_INGEST_TOKEN': TOKEN, 'DECOMPWEB_SECRET_KEY': 's'})
     with TestClient(create_app(settings)) as client:
         def check():
-            for path in ('/', '/functions', '/scoreboard', '/how', '/manual'):
+            for path in ('/', '/functions', '/claims', '/scoreboard', '/how', '/manual'):
                 page = client.get(path)
                 assert page.status_code == 200, path
                 assert f'{game.name} decomp</title>' in page.text

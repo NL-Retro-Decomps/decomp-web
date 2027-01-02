@@ -41,6 +41,7 @@
           <summary><img src="{{ avatar(login, size=28) }}" width="28" height="28" alt=""><span class="who">{{ login }}</span></summary>
           <div class="account-menu">
             <a href="/functions?claim=mine">My claims</a>
+            <a href="/tokens"{% if path == '/tokens' %} aria-current="page"{% endif %}>Claim tokens</a>
             {% if is_admin %}<a href="/admin"{% if path == '/admin' %} aria-current="page"{% endif %}>Admin</a>{% endif %}
             <form method="post" action="/logout">
               <input type="hidden" name="csrf" value="{{ csrf }}">

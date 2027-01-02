@@ -1,17 +1,45 @@
 """SQLite storage: schema, connections, snapshots for backups and restoring them."""
 import logging
 import os
+import re
 import sqlite3
 import time
 from pathlib import Path
 
-from . import scoring
+from . import clock, scoring
 
 log = logging.getLogger(__name__)
 
 RESTORE_MARKER = '.restored'
 
-SCHEMA = """
+CLAIMS_SCHEMA = """
+-- One row per claim: a block of functions, a source file, or a file with functions (claims.py).
+CREATE TABLE IF NOT EXISTS claims (
+    id             INTEGER PRIMARY KEY,
+    login          TEXT NOT NULL COLLATE NOCASE,
+    file           TEXT COLLATE NOCASE,
+    shared         INTEGER NOT NULL DEFAULT 0,  -- 1 for a header, which can have several claims
+    branch         TEXT,
+    pull           INTEGER,                     -- the open pull request from that branch
+    created_at     TEXT NOT NULL,
+    expires_at     TEXT NOT NULL,
+    released_at    TEXT,
+    release_reason TEXT
+);
+CREATE INDEX IF NOT EXISTS claims_open ON claims(login) WHERE released_at IS NULL;
+CREATE UNIQUE INDEX IF NOT EXISTS claims_one_per_file ON claims(file) WHERE released_at IS NULL AND shared = 0;
+
+CREATE TABLE IF NOT EXISTS claim_functions (
+    claim_id INTEGER NOT NULL REFERENCES claims(id),
+    address  INTEGER NOT NULL,
+    ended_at TEXT,
+    PRIMARY KEY (claim_id, address)
+);
+-- At most one open claim per function.
+CREATE UNIQUE INDEX IF NOT EXISTS claim_functions_one_open ON claim_functions(address) WHERE ended_at IS NULL;
+"""
+
+SCHEMA = CLAIMS_SCHEMA + """
 CREATE TABLE IF NOT EXISTS meta (
     key   TEXT PRIMARY KEY,
     value TEXT NOT NULL
@@ -86,18 +114,16 @@ CREATE TABLE IF NOT EXISTS users (
     last_login_at TEXT NOT NULL
 );
 
-CREATE TABLE IF NOT EXISTS claims (
-    id             INTEGER PRIMARY KEY,
-    address        INTEGER NOT NULL,
-    login          TEXT NOT NULL COLLATE NOCASE,
-    created_at     TEXT NOT NULL,
-    expires_at     TEXT NOT NULL,
-    released_at    TEXT,
-    release_reason TEXT
+-- Tokens for the claims API (tokens.py). Only the SHA-256 hash is kept.
+CREATE TABLE IF NOT EXISTS tokens (
+    id           INTEGER PRIMARY KEY,
+    github_id    INTEGER NOT NULL,
+    name         TEXT NOT NULL,
+    hash         TEXT NOT NULL UNIQUE,
+    created_at   TEXT NOT NULL,
+    last_used_at TEXT,
+    revoked_at   TEXT
 );
--- At most one open claim per function.
-CREATE UNIQUE INDEX IF NOT EXISTS claims_one_open ON claims(address) WHERE released_at IS NULL;
-CREATE INDEX IF NOT EXISTS claims_login ON claims(login) WHERE released_at IS NULL;
 
 -- Contributors an admin left off the scoreboard. Their points stay recorded.
 CREATE TABLE IF NOT EXISTS hidden_logins (
@@ -139,10 +165,42 @@ def init(settings) -> None:
     conn = connect(settings.db_path)
     try:
         conn.execute('PRAGMA journal_mode = WAL')
-        conn.executescript(SCHEMA)
+        prepare(conn)
         remove_ai_credit(conn)
     finally:
         conn.close()
+
+
+def prepare(conn) -> None:
+    """Create what is missing, in a new database, an older one or a restored backup."""
+    move_old_claims(conn)
+    conn.executescript(SCHEMA)
+
+
+def move_old_claims(conn) -> None:
+    """Before 2027 a claim was one function. A person's open ones become one claim, which ends when the last would."""
+    if not any(c['name'] == 'address' for c in conn.execute('PRAGMA table_info(claims)')):
+        return
+    now = clock.iso(clock.now())
+    with transaction(conn):
+        conn.execute('ALTER TABLE claims RENAME TO claims_before')
+        conn.execute("UPDATE claims_before SET released_at = expires_at, release_reason = 'expired'"
+                     ' WHERE released_at IS NULL AND expires_at <= ?', (now,))
+        for statement in re.sub(r'--.*', '', CLAIMS_SCHEMA).split(';'):
+            conn.execute(statement)
+        conn.execute('INSERT INTO claims (id, login, created_at, expires_at, released_at, release_reason)'
+                     ' SELECT id, login, created_at, expires_at, released_at, release_reason FROM claims_before'
+                     ' WHERE released_at IS NOT NULL')
+        conn.execute('INSERT INTO claims (id, login, created_at, expires_at)'
+                     ' SELECT MIN(id), login, MIN(created_at), MAX(expires_at) FROM claims_before'
+                     ' WHERE released_at IS NULL GROUP BY login')
+        conn.execute('INSERT INTO claim_functions (claim_id, address, ended_at)'
+                     ' SELECT id, address, released_at FROM claims_before WHERE released_at IS NOT NULL')
+        conn.execute('INSERT INTO claim_functions (claim_id, address) SELECT c.id, b.address FROM claims_before b'
+                     ' JOIN claims c ON c.login = b.login AND c.released_at IS NULL WHERE b.released_at IS NULL')
+        moved = conn.execute('SELECT COUNT(*) FROM claims_before WHERE released_at IS NULL').fetchone()[0]
+        conn.execute('DROP TABLE claims_before')
+    log.warning('Moved the claims to the new tables; %d functions are still claimed', moved)
 
 
 def remove_ai_credit(conn) -> int:
@@ -240,7 +298,7 @@ def restore_if_marked(settings) -> bool:
     os.replace(tmp, db)
     conn = connect(db)
     try:
-        conn.executescript(SCHEMA)
+        prepare(conn)
         set_meta(conn, 'restored_from', stamp)
         set_meta(conn, 'restored_at', time.strftime('%Y-%m-%dT%H:%M:%SZ', time.gmtime()))
     finally:

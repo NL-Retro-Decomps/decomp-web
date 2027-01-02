@@ -1,0 +1,45 @@
+{% extends 'base.html' %}
+{% import 'macros.html' as m with context %}
+{% block title %}Claims{% endblock %}
+{% set example = game.programs[0].id ~ ':0x401000' if game.programs else '0x401000' %}
+{% block main %}
+<h1>Claims</h1>
+<p class="lead">Who is working on what, so two people don't do the same work. A claim is a notice: it doesn't stop anyone from opening a pull request.</p>
+
+<section aria-labelledby="oc-title">
+  <h2 id="oc-title">Open claims ({{ open_claims | length }})</h2>
+  {% if open_claims %}
+  {{ m.claims_table(open_claims, releasable=is_admin) }}
+  {% else %}
+  <p class="empty">Nobody has an open claim.</p>
+  {% endif %}
+</section>
+
+<section class="how" aria-labelledby="how-title">
+  <h2 id="how-title">How to claim</h2>
+  <p>You or your AI assistant claim from your own computer, with a token that can do nothing else. {% if login %}<a href="/tokens">Make a token</a>.{% elif settings.login_enabled %}<a href="/login?next=/tokens">Sign in with GitHub to make a token</a>.{% else %}Signing in is not set up on this site yet, so nobody can make a token.{% endif %}</p>
+  <ul>
+    <li>A claim is a list of functions, a range of addresses, or a file with the functions in it. You get everything you ask for, or nothing.</li>
+    <li>You can have {{ claim_limits.claims }} claims at a time, with {{ claim_limits.functions }} functions in total.</li>
+    <li>A function or a source file has one owner. Several people can claim the same header, and each sees who the others are.</li>
+    <li>A claim lasts {{ claim_limits.hours }} hours, or up to {{ claim_limits.max_hours // 24 }} days when you ask. Renew it as often as you need. Give the name of your branch, and the claim stays while your pull request from that branch is open.</li>
+    <li>It ends by itself when everything in it matches. Release it when you stop.</li>
+  </ul>
+  <p>With your token in <code>TOKEN</code>, this claims two functions:</p>
+  <pre class="prose-pre" tabindex="0"><code>curl {{ settings.base_url }}/api/claims -H "Authorization: Bearer $TOKEN" \
+  -d '{"blocks": [{"functions": ["{{ example }}", "{{ example[:-2] }}40"]}], "branch": "my-branch"}'</code></pre>
+  <div class="scroll">
+  <table>
+    <thead><tr><th scope="col">Call</th><th scope="col">Does</th><th scope="col">Takes</th></tr></thead>
+    <tbody>
+      <tr><td class="call"><code>GET /api/claims</code></td><td>Lists the open claims. Needs no token.</td><td><code>?login=</code> for one person</td></tr>
+      <tr><td class="call"><code>POST /api/claims</code></td><td>Claims blocks</td><td><code>blocks</code>, each with <code>functions</code>, <code>range</code> (first and last), or <code>file</code> with or without <code>functions</code>; <code>hours</code>; <code>branch</code></td></tr>
+      <tr><td class="call"><code>POST /api/claims/free</code></td><td>Picks functions nobody has and claims them</td><td><code>count</code>, <code>q</code>, <code>status</code>, {% if game.programs %}<code>program</code>, {% endif %}<code>min</code> and <code>max</code> bytes, <code>hours</code>, <code>branch</code>. Without any filter you get one of the good first functions.</td></tr>
+      <tr><td class="call"><code>POST /api/claims/renew</code></td><td>Renews all your claims, or some</td><td><code>ids</code>, <code>hours</code>, <code>branch</code></td></tr>
+      <tr><td class="call"><code>POST /api/claims/release</code></td><td>Releases all your claims, or some</td><td><code>ids</code></td></tr>
+    </tbody>
+  </table>
+  </div>
+  <p>Answers are JSON. When someone else has part of what you ask for, the answer is 409 and <code>conflicts</code> says who has what, and until when.</p>
+</section>
+{% endblock %}

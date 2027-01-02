@@ -4,6 +4,7 @@ A program's functions are stored by address. Two programs of one game can use th
 the number of the program, its place in game.toml, is kept above the 32 bits of the address. That
 number is 0 for a game with one program. Never change the order of the programs of a live site.
 """
+import re
 import tomllib
 from dataclasses import dataclass
 from pathlib import Path
@@ -63,6 +64,18 @@ class Game:
         if index is None:
             raise KeyError(program)
         return index << PROGRAM_BITS | address
+
+    def ref(self, key: int) -> str:
+        """A function as the API writes it: 0x4773c0, or spel:0x4773c0 in a game with several programs."""
+        program = self.program_of(key)
+        return f'{program.id + ":" if program else ""}0x{key % 2**PROGRAM_BITS:x}'
+
+    def key_of(self, ref: str) -> int:
+        """The opposite of ref. ValueError or KeyError when it is not a function of this game."""
+        program, colon, address = ref.rpartition(':')
+        if not re.fullmatch(r'0x[0-9a-fA-F]{1,8}', address):
+            raise ValueError(ref)
+        return self.key(program if colon else None, int(address, 16))
 
     def program_of(self, key: int) -> Program | None:
         index = key >> PROGRAM_BITS
