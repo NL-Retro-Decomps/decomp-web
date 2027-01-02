@@ -243,7 +243,8 @@ section { margin-bottom: 2.75rem; }
 .lead { max-width: 48rem; color: var(--muted); margin-top: 0; }
 .empty { color: var(--muted); max-width: 42rem; }
 .note { color: var(--muted); font-size: .9rem; max-width: 52rem; }
-.scroll { overflow-x: auto; max-width: 100%; }
+/* The position keeps hidden labels inside the part that scrolls. */
+.scroll { position: relative; overflow-x: auto; max-width: 100%; }
 
 .flash { padding: .75rem 1rem; margin: 0 0 1.5rem; font-weight: 600; border: 2px solid var(--line); }
 .flash.ok { background: var(--ok-bg); }
@@ -390,6 +391,11 @@ table.scoreboard .rank { width: 4.5rem; }
 table.scoreboard .rank .pos { display: block; width: 3rem; margin-left: auto; font-size: .95rem; padding: .35rem 0; }
 table.scoreboard tr.you { background: var(--ok-bg); }
 .claimed { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 0 .2rem; font-size: .9rem; }
+.claim-functions { margin: 0; }
+td.when, td.call { white-space: nowrap; }
+.new-token code { white-space: pre-wrap; overflow-wrap: anywhere; }
+ul.claim-functions, .claim-functions ul { list-style: none; margin: 0; padding: 0; }
+.claim-functions summary { display: inline-flex; align-items: center; min-height: 44px; cursor: pointer; text-decoration: underline; }
 .count { margin: 0 0 .6rem; }
 
 /* --- Forms and buttons ---------------------------------------------------- */

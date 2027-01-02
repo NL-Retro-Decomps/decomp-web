@@ -11,7 +11,7 @@ A game with several programs has a "program" (its id in game.toml) in each funct
 """
 import re
 
-from . import clock, db, scoring
+from . import claims, clock, db, scoring
 
 COMMIT_RE = re.compile(r'^[0-9a-f]{40}$')
 LOGIN_RE = re.compile(r'^[A-Za-z0-9](?:[A-Za-z0-9-]{0,38})$')
@@ -151,15 +151,11 @@ def store(conn, payload, game) -> dict:
                                      [(ingest_id, address, p, kind, share) for p in people])
                     awarded += 1
                     points_total += points
-            if status == 'matched':
-                conn.execute("UPDATE claims SET released_at = ?, release_reason = 'matched'"
-                             ' WHERE address = ? AND released_at IS NULL', (now, address))
 
         # Functions that left the inventory (it was regenerated).
         for address in existing:
-            conn.execute("UPDATE claims SET released_at = ?, release_reason = 'removed'"
-                         ' WHERE address = ? AND released_at IS NULL', (now, address))
             conn.execute('DELETE FROM functions WHERE address = ?', (address,))
+        claims.settle(conn)
 
     return {'status': 'stored', 'commit': data['commit'], 'ingest_id': ingest_id,
             'functions': len(funcs), 'changed': changed, 'awards': awarded,

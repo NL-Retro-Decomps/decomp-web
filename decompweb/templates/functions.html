@@ -4,7 +4,7 @@
 {% block main %}
 <h1>Functions</h1>
 <p class="lead">Every function in the game code, with its size and how close our source is to the original. New here? Start with the <a href="/functions?{{ starter_query }}">good first functions</a>.
-{% if login %}You have {{ my_open }} of {{ max_claims }} claims open.{% elif settings.login_enabled %}Sign in with GitHub to claim a function you are working on.{% endif %}</p>
+<a href="/claims">Claims</a> show who is working on what.{% if my_open %} You have {{ my_open }} of {{ claim_limits.claims }} open.{% endif %}</p>
 
 <form class="filters" method="get" action="/functions" role="search">
   <div class="field grow">
@@ -100,7 +100,7 @@
       <td class="num">{{ r.size | int }}</td>
       <td>{{ m.status(r.status) }}</td>
       <td class="num">{% if r.matching is not none %}{{ r.matching | match }}{% endif %}</td>
-      <td>{{ m.claim_cell(r, full_path) }}</td>
+      <td>{{ m.claim_cell(r) }}</td>
     </tr>
   {% endfor %}
   </tbody>

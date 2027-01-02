@@ -1,6 +1,6 @@
 import pytest
 
-from decompweb import claims, db, ingest, scoring
+from decompweb import db, ingest, scoring
 from decompweb.scoring import awards_for, value
 
 from .conftest import GAME, fn, payload, sha
@@ -108,21 +108,11 @@ def test_duplicate_commit_is_ignored(conn):
     assert points(conn) == {'alice': 90}
 
 
-def test_matching_releases_the_claim(conn):
-    ingest.store(conn, payload([fn(0x401000, 90)], commit=sha(1)), GAME)
-    claims.claim(conn, 'bob', 0x401000)
-    ingest.store(conn, payload([fn(0x401000, 90, 'matched', 1.0)], commit=sha(2)), GAME)
-    row = conn.execute('SELECT released_at, release_reason FROM claims').fetchone()
-    assert row['released_at'] and row['release_reason'] == 'matched'
-
-
 def test_functions_that_leave_the_inventory_are_removed(conn):
     ingest.store(conn, payload([fn(0x401000, 90), fn(0x401100, 10)], commit=sha(1)), GAME)
-    claims.claim(conn, 'bob', 0x401100)
     result = ingest.store(conn, payload([fn(0x401000, 90)], commit=sha(2)), GAME)
     assert result['removed'] == 1
     assert [r[0] for r in conn.execute('SELECT address FROM functions')] == [0x401000]
-    assert conn.execute('SELECT release_reason FROM claims').fetchone()[0] == 'removed'
 
 
 @pytest.mark.parametrize('bad', [

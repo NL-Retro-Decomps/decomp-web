@@ -1,5 +1,4 @@
 """A game with several programs, whose functions can have the same address."""
-import re
 from dataclasses import replace
 
 import pytest
@@ -9,7 +8,7 @@ from decompweb import db, ingest
 from decompweb.app import create_app, scoped
 from decompweb.game import Program
 
-from .conftest import GAME, csrf_of, fn, payload, post_ingest, sha, sign_in
+from .conftest import GAME, fn, payload, post_ingest, sha
 
 TWO = replace(GAME, programs=(Program('main', 'main.exe'), Program('menu', 'Menu.exe')))
 
@@ -55,15 +54,6 @@ def test_short_and_wrong_addresses(client):
     assert (r.status_code, r.headers['location']) == (301, '/functions/menu/0x00401000')
     for path in ('/functions/0x00401000', '/functions/other/0x00401000', '/functions/menu/0x00401100'):
         assert client.get(path).status_code == 404
-
-
-def test_a_claim_is_for_one_program(client, github):
-    fill(client)
-    sign_in(client, github)
-    r = client.post('/functions/menu/0x00401000/claim', data={'csrf': csrf_of(client)}, follow_redirects=False)
-    assert (r.status_code, r.headers['location']) == (303, '/functions/menu/0x00401000')
-    assert 'claimed this function' in client.get('/functions/menu/0x00401000').text
-    assert re.search(r'Release or|already matches', client.get('/functions/main/0x00401000').text)
 
 
 def test_the_map_keeps_programs_apart(client):

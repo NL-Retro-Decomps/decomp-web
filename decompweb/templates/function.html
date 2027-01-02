@@ -19,28 +19,12 @@
   <section class="panel claim-box" aria-labelledby="claim-title">
     <h2 id="claim-title">Who is on it</h2>
     {% if f.claim_login %}
-      <p>{{ m.person(f.claim_login, size=28) }} claimed this function on {{ f.claim_created | date }}. The claim ends in {{ f.claim_expires | days_left }} days unless they extend it.</p>
-      {% if login and (login | lower == f.claim_login | lower) %}
-      <div class="button-row">
-        <form method="post" action="/claims/{{ f.claim_id }}/extend"><input type="hidden" name="csrf" value="{{ csrf }}"><button type="submit">Extend {{ claim_days }} days</button></form>
-        <form method="post" action="/claims/{{ f.claim_id }}/release"><input type="hidden" name="csrf" value="{{ csrf }}"><button class="secondary" type="submit">Release</button></form>
-      </div>
-      {% elif is_admin %}
-      <form method="post" action="/claims/{{ f.claim_id }}/release"><input type="hidden" name="csrf" value="{{ csrf }}"><button class="secondary" type="submit">Release (admin)</button></form>
-      {% endif %}
+      <p>{{ m.person(f.claim_login, size=28) }} claimed this function on {{ f.claim_created | date }}{% if f.claim_file %}, with <code>{{ f.claim_file }}</code>{% endif %}. {% if f.claim_pull %}The claim stays while <a href="{{ settings.repo_url }}/pull/{{ f.claim_pull }}">PR #{{ f.claim_pull }}</a> is open.{% else %}The claim ends in {{ f.claim_expires | time_left }} unless they renew it.{% endif %}</p>
+      {% if is_admin %}{{ m.release_button(f.claim_id, f.claim_login, path, 'Release the whole claim') }}{% endif %}
     {% elif f.status == 'matched' %}
       <p>Nobody needs to: this function already matches.</p>
-    {% elif login %}
-      <p>Nobody has claimed it. Claiming tells others you are working on it for {{ claim_days }} days. It doesn't stop anyone else from opening a pull request.</p>
-      {% if my_open < max_claims %}
-      <form method="post" action="{{ f.address | function_url }}/claim"><input type="hidden" name="csrf" value="{{ csrf }}"><button type="submit">Claim this function</button></form>
-      {% else %}
-      <p class="muted">You already have {{ max_claims }} open claims. <a href="/functions?claim=mine">Release or finish one</a> first.</p>
-      {% endif %}
-    {% elif settings.login_enabled %}
-      <p>Nobody has claimed it. <a href="/login?next={{ path | urlencode }}">Sign in with GitHub</a> to claim it.</p>
     {% else %}
-      <p>Nobody has claimed it.</p>
+      <p>Nobody has claimed it. <a href="/claims">How to claim</a> tells you how to let others know you are on it. A claim doesn't stop anyone else from opening a pull request.</p>
     {% endif %}
   </section>
 </div>

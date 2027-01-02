@@ -1,4 +1,5 @@
 """The website: progress, function browser, scoreboard, claims, admin, CI ingest."""
+import asyncio
 import base64
 import hashlib
 import hmac
@@ -9,6 +10,7 @@ import mimetypes
 import re
 import secrets
 import zlib
+from contextlib import asynccontextmanager
 from pathlib import Path
 from urllib.parse import quote, urlencode
 
@@ -21,7 +23,7 @@ from starlette.concurrency import run_in_threadpool
 from starlette.exceptions import HTTPException as StarletteHTTPException
 from starlette.middleware.sessions import SessionMiddleware
 
-from . import auth, chart, claims, clock, config, db, fx, ingest, queries, scoring
+from . import auth, chart, claims, claims_api, clock, config, db, fx, ingest, pulls, queries, scoring, tokens
 from .game import PROGRAM_BITS
 
 # Python's own MIME table has no woff2, and the slim image has no system one to add it.
@@ -105,9 +107,11 @@ def fmt_datetime(text) -> str:
     return clock.parse(text).strftime('%-d %b %Y, %H:%M UTC') if text else ''
 
 
-def days_left(text) -> int:
-    seconds = (clock.parse(text) - clock.now()).total_seconds()
-    return max(0, -(-int(seconds) // 86400))
+def time_left(text) -> str:
+    """Whole hours, or days from two days on; rounded up."""
+    seconds = max(0, int((clock.parse(text) - clock.now()).total_seconds()))
+    hours = -(-seconds // 3600)
+    return f'{hours} hour{"" if hours == 1 else "s"}' if hours <= 48 else f'{-(-hours // 24)} days'
 
 
 def class_name(text: str) -> str:
@@ -241,7 +245,20 @@ def create_app(settings=None, http_transport=None) -> FastAPI:
     game = settings.game
     db.init(settings)
 
-    app = FastAPI(docs_url=None, redoc_url=None, openapi_url=None)
+    async def watch_pulls():
+        while True:
+            await run_in_threadpool(pulls.check_or_log, settings, http_transport)
+            await asyncio.sleep(pulls.CHECK_SECONDS)
+
+    @asynccontextmanager
+    async def lifespan(_):
+        # The simulator has made-up people, so it has nothing to ask GitHub.
+        task = asyncio.create_task(watch_pulls()) if settings.environment != 'sim' else None
+        yield
+        if task:
+            task.cancel()
+
+    app = FastAPI(docs_url=None, redoc_url=None, openapi_url=None, lifespan=lifespan)
     app.state.settings = settings
     app.add_middleware(SessionMiddleware, secret_key=settings.secret_key, session_cookie=game.session_cookie,
                        max_age=30 * 86400, same_site='lax', https_only=settings.secure_cookies)
@@ -265,11 +282,11 @@ def create_app(settings=None, http_transport=None) -> FastAPI:
     templates = Jinja2Templates(directory=[game.folder / 'templates', HERE / 'templates'])
     env = templates.env
     env.filters.update(int=fmt_int, match=fmt_match, points=fmt_points, date=fmt_date, datetime=fmt_datetime,
-                       hexaddr=hexaddr, days_left=days_left, scoped=scoped, function_url=game.function_url,
+                       hexaddr=hexaddr, time_left=time_left, function_ref=game.ref, scoped=scoped, function_url=game.function_url,
                        program_file=game.program_file)
     env.globals.update(pct=fmt_pct, floor_pct=chart.floor_pct, label=function_label, label_title=label_title, avatar=avatar, status_labels=STATUS_LABELS,
-                       statuses=scoring.STATUSES, starter_query=game.starter_query, game=game, settings=settings, claim_days=claims.CLAIM_DAYS,
-                       max_claims=claims.MAX_OPEN, tiny_size=scoring.TINY_SIZE, tiny_points=scoring.TINY_POINTS,
+                       statuses=scoring.STATUSES, starter_query=game.starter_query, game=game, settings=settings, claim_limits=claims_api.limits(),
+                       tiny_size=scoring.TINY_SIZE, tiny_points=scoring.TINY_POINTS,
                        play_files=play_files)
 
     def get_conn():
@@ -385,7 +402,7 @@ def create_app(settings=None, http_transport=None) -> FastAPI:
             **result, 'filters': {'q': q, 'program': program, 'status': status, 'claim': claim, 'min': min, 'max': max, 'sort': sort},
             'query': urlencode(params), 'has_data': latest is not None, 'latest': latest,
             'map_filter': map_filter,
-            'my_open': len(claims.open_for(conn, login)) if login else 0,
+            'my_open': len(claims.open_claims(conn, login)) if login else 0,
         }, conn=conn)
 
     # With several programs an address alone is not enough: /functions/<program>/<address>.
@@ -406,9 +423,8 @@ def create_app(settings=None, http_transport=None) -> FastAPI:
         detail = queries.function_detail(conn, addr)
         if detail is None:
             raise HTTPException(404, 'This address is not a game function in the inventory.')
-        login = current_login(request)
         return render(request, 'function.html', {
-            **detail, 'my_open': len(claims.open_for(conn, login)) if login else 0,
+            **detail,
             'search_url': f'{settings.repo_url}/search?' + urlencode({'q': game.search_address(addr), 'type': 'code'}),
             'search_address': game.search_address(addr),
         }, conn=conn)
@@ -441,52 +457,58 @@ def create_app(settings=None, http_transport=None) -> FastAPI:
             raise HTTPException(404, 'This person has no credited functions here yet.')
         if info['login'] != login:
             return RedirectResponse(f'/contributors/{info["login"]}', status_code=301)
-        return render(request, 'contributor.html', {**info, 'open_claims': claims.open_for(conn, login)}, conn=conn)
+        return render(request, 'contributor.html', {**info, 'open_claims': claims.open_claims(conn, login)}, conn=conn)
 
     # --- claims --------------------------------------------------------------
 
-    def back_to(address: int, back: str) -> RedirectResponse:
-        target = safe_next(back) if back else game.function_url(address)
-        return RedirectResponse(target, status_code=303)
-
-    @app.post(function_path + '/claim')
-    def claim_function(request: Request, address: str, program: str = '', csrf: str = Form(''),
-                       back: str = Form(''), conn=Depends(get_conn)):
-        login = require_login(request)
-        check_csrf(request, csrf)
-        addr = parse_function(program, address)
-        try:
-            claims.claim(conn, login, addr)
-            flash(request, 'ok', f'You claimed {hexaddr(addr)} for {claims.CLAIM_DAYS} days.')
-        except claims.ClaimError as e:
-            flash(request, 'error', str(e))
-        return back_to(addr, back)
+    @app.get('/claims', response_class=HTMLResponse)
+    def claims_page(request: Request, conn=Depends(get_conn)):
+        claims.expire(conn)
+        return render(request, 'claims.html', {'open_claims': claims.open_claims(conn)}, conn=conn)
 
     @app.post('/claims/{claim_id}/release')
     def release_claim(request: Request, claim_id: int, csrf: str = Form(''), back: str = Form(''),
                       conn=Depends(get_conn)):
-        login = require_login(request)
+        admin_login = require_admin(request)
         check_csrf(request, csrf)
         try:
-            addr = claims.release(conn, claim_id, login, settings.is_admin(login))
-            flash(request, 'ok', f'Released your claim on {hexaddr(addr)}.')
-            return back_to(addr, back)
+            owner = claims.release_as_admin(conn, claim_id, admin_login)
+            flash(request, 'ok', f'Released claim {claim_id} of {owner}.')
         except claims.ClaimError as e:
             flash(request, 'error', str(e))
-            return RedirectResponse(safe_next(back), status_code=303)
+        return RedirectResponse(safe_next(back), status_code=303)
 
-    @app.post('/claims/{claim_id}/extend')
-    def extend_claim(request: Request, claim_id: int, csrf: str = Form(''), back: str = Form(''),
-                     conn=Depends(get_conn)):
+    # --- tokens for the claims API ---------------------------------------------
+
+    def tokens_page(request, conn, login, created=None):
+        response = render(request, 'tokens.html', {'tokens': tokens.live(conn, login), 'created': created}, conn=conn)
+        response.headers['Cache-Control'] = 'no-store'
+        return response
+
+    @app.get('/tokens', response_class=HTMLResponse)
+    def tokens_list(request: Request, conn=Depends(get_conn)):
+        return tokens_page(request, conn, require_login(request))
+
+    @app.post('/tokens', response_class=HTMLResponse)
+    def create_token(request: Request, name: str = Form(''), csrf: str = Form(''), conn=Depends(get_conn)):
         login = require_login(request)
         check_csrf(request, csrf)
         try:
-            addr = claims.extend(conn, claim_id, login)
-            flash(request, 'ok', f'Your claim on {hexaddr(addr)} now runs {claims.CLAIM_DAYS} more days.')
-            return back_to(addr, back)
-        except claims.ClaimError as e:
+            # Shown in this answer itself: a redirect would have to keep the token somewhere first.
+            return tokens_page(request, conn, login, created=tokens.create(conn, login, name))
+        except tokens.TokenError as e:
             flash(request, 'error', str(e))
-            return RedirectResponse(safe_next(back), status_code=303)
+            return RedirectResponse('/tokens', status_code=303)
+
+    @app.post('/tokens/{token_id}/withdraw')
+    def withdraw_token(request: Request, token_id: int, csrf: str = Form(''), conn=Depends(get_conn)):
+        login = require_login(request)
+        check_csrf(request, csrf)
+        if tokens.revoke(conn, login, token_id):
+            flash(request, 'ok', 'The token no longer works.')
+        else:
+            flash(request, 'error', 'You have no such token.')
+        return RedirectResponse('/tokens', status_code=303)
 
     # --- sign-in -------------------------------------------------------------
 
@@ -517,6 +539,9 @@ def create_app(settings=None, http_transport=None) -> FastAPI:
         now = clock.iso(clock.now())
         with db.transaction(conn):
             # A renamed GitHub account keeps its id: follow the rename.
+            conn.execute('UPDATE claims SET login = ? WHERE released_at IS NULL AND login IN'
+                         ' (SELECT login FROM users WHERE github_id = ? AND login <> ?)',
+                         (user['login'], user['id'], user['login']))
             conn.execute('UPDATE users SET login = ? WHERE github_id = ? AND login <> ?',
                          (user['login'], user['id'], user['login']))
             conn.execute('INSERT INTO users (login, github_id, avatar_url, created_at, last_login_at)'
@@ -547,9 +572,7 @@ def create_app(settings=None, http_transport=None) -> FastAPI:
         require_admin(request)
         claims.expire(conn)
         return render(request, 'admin.html', {
-            'open_claims': conn.execute('SELECT c.*, f.size, f.name, f.hint FROM claims c LEFT JOIN functions f'
-                                        ' ON f.address = c.address WHERE c.released_at IS NULL'
-                                        ' ORDER BY c.created_at DESC').fetchall(),
+            'open_claims': claims.open_claims(conn),
             'ingests': conn.execute('SELECT * FROM ingests ORDER BY id DESC LIMIT 20').fetchall(),
             'hidden': conn.execute('SELECT * FROM hidden_logins ORDER BY login').fetchall(),
             'restored_at': db.get_meta(conn, 'restored_at'),
@@ -616,6 +639,66 @@ def create_app(settings=None, http_transport=None) -> FastAPI:
             raise HTTPException(422, str(e)) from None
         log.info('ingest %s', result)
         return JSONResponse(result, status_code=200 if result['status'] == 'duplicate' else 201)
+
+    # Claims: claims_api.py says what goes in and out, the page /claims explains it to people.
+
+    @app.exception_handler(claims.ClaimError)
+    async def claim_refused(request: Request, e: claims.ClaimError):
+        return JSONResponse(claims_api.refused(game, e), status_code=e.status)
+
+    def token_login(request: Request, conn=Depends(get_conn)) -> str:
+        header = request.headers.get('authorization', '')
+        token = header[7:].strip() if header.lower().startswith('bearer ') else ''
+        login = tokens.login_of(conn, token) if token else None
+        if login is None or not ingest.is_person(login):
+            raise HTTPException(401, f'This needs a token that works. Make one at {settings.base_url}/tokens.')
+        return login
+
+    async def json_body(request: Request):
+        body = b''
+        async for chunk in request.stream():
+            body += chunk
+            if len(body) > claims_api.MAX_BODY:
+                raise HTTPException(413, 'payload too large')
+        try:
+            return json.loads(body or b'{}')
+        except (ValueError, RecursionError):
+            raise HTTPException(400, 'body is not JSON') from None
+
+    def claims_answer(conn, login, ids, status=200):
+        return JSONResponse({'claims': [claims_api.shown(game, c) for c in claims.open_claims(conn, login, ids)]},
+                            status_code=status)
+
+    @app.get('/api/claims')
+    def api_claims(login: str | None = None, conn=Depends(get_conn)):
+        claims.expire(conn)
+        return JSONResponse({'limits': claims_api.limits(),
+                             'claims': [claims_api.shown(game, c) for c in claims.open_claims(conn, login)]},
+                            headers={'Access-Control-Allow-Origin': '*', 'Cache-Control': 'no-cache'})
+
+    @app.post('/api/claims')
+    def api_claim(login: str = Depends(token_login), body=Depends(json_body), conn=Depends(get_conn)):
+        claims_api.only(body, 'blocks', 'hours', 'branch')
+        made = claims.claim(conn, login, claims_api.blocks(game, body), claims_api.hours(body), claims_api.branch(body))
+        return claims_answer(conn, login, made, 201)
+
+    @app.post('/api/claims/free')
+    def api_claim_free(login: str = Depends(token_login), body=Depends(json_body), conn=Depends(get_conn)):
+        claims_api.only(body, 'count', 'q', 'status', 'program', 'min', 'max', 'hours', 'branch')
+        made = claims.claim_free(conn, login, claims_api.integer(body, 'count', 1, 1, claims.MAX_FUNCTIONS),
+                                 claims_api.choices(game, body), claims_api.hours(body), claims_api.branch(body))
+        return claims_answer(conn, login, made, 201)
+
+    @app.post('/api/claims/renew')
+    def api_renew(login: str = Depends(token_login), body=Depends(json_body), conn=Depends(get_conn)):
+        claims_api.only(body, 'ids', 'hours', 'branch')
+        return claims_answer(conn, login, claims.renew(conn, login, claims_api.ids(body), claims_api.hours(body),
+                                                       claims_api.branch(body)))
+
+    @app.post('/api/claims/release')
+    def api_release(login: str = Depends(token_login), body=Depends(json_body), conn=Depends(get_conn)):
+        claims_api.only(body, 'ids')
+        return {'released': claims.release(conn, login, claims_api.ids(body))}
 
     @app.get('/api/summary')
     def api_summary(conn=Depends(get_conn)):

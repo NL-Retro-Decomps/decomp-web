@@ -130,7 +130,8 @@ def contributor(conn, login):
 
 
 # Functions with the open claim on each, if any. The filters below add a WHERE.
-WITH_CLAIMS = ' FROM functions f LEFT JOIN claims c ON c.address = f.address AND c.released_at IS NULL'
+WITH_CLAIMS = (' FROM functions f LEFT JOIN claim_functions cf ON cf.address = f.address AND cf.ended_at IS NULL'
+               ' LEFT JOIN claims c ON c.id = cf.claim_id')
 
 
 def _filter(q='', status='', claim='any', min_size=None, max_size=None, login=None, program=None):
@@ -182,16 +183,24 @@ def functions(conn, *, sort='address', page=1, **filters) -> dict:
     pages = max(1, -(-total // PAGE_SIZE))
     page = min(max(1, page), pages)
     rows = conn.execute(
-        'SELECT f.*, c.id claim_id, c.login claim_login, c.expires_at claim_expires' + base
+        'SELECT f.*, c.id claim_id, c.login claim_login, c.expires_at claim_expires, c.pull claim_pull' + base
         + f' ORDER BY {SORTS.get(sort, SORTS["address"])} LIMIT ? OFFSET ?',
         args + [PAGE_SIZE, (page - 1) * PAGE_SIZE]).fetchall()
     return {'rows': rows, 'total': total, 'page': page, 'pages': pages}
 
 
+def free_functions(conn, count, **filters) -> list[int]:
+    """Up to COUNT functions nobody claimed, untouched ones first, then the smallest."""
+    sql_where, args = _filter(**filters, claim='unclaimed')
+    return [r[0] for r in conn.execute('SELECT f.address' + WITH_CLAIMS + sql_where
+                                       + " AND f.status <> 'matched' ORDER BY f.status <> 'todo', f.size, f.address"
+                                       ' LIMIT ?', args + [count])]
+
+
 def function_detail(conn, address):
     f = conn.execute('SELECT f.*, c.id claim_id, c.login claim_login, c.created_at claim_created,'
-                     ' c.expires_at claim_expires FROM functions f LEFT JOIN claims c'
-                     ' ON c.address = f.address AND c.released_at IS NULL WHERE f.address = ?',
+                     ' c.expires_at claim_expires, c.file claim_file, c.pull claim_pull'
+                     + WITH_CLAIMS + ' WHERE f.address = ?',
                      (address,)).fetchone()
     if f is None:
         return None

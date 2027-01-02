@@ -31,7 +31,7 @@ DECOMPWEB_GAME=grachtenracer DECOMPWEB_DATA=/tmp/decompweb DECOMPWEB_SECRET_KEY=
 
 A game's own repository has `tools/publish_progress.py`, which fills the site from a build's `progress.json`. For the Play page, build the browser version in the game's repository and set `DECOMPWEB_PLAY` to its folder.
 
-Sign-in needs a GitHub OAuth App whose callback URL is `<base url>/auth/github/callback`. Without one, everything except claiming works.
+Sign-in needs a GitHub OAuth App whose callback URL is `<base url>/auth/github/callback`. Without one, everything except making tokens for claims works.
 
 ## Settings
 
@@ -51,6 +51,16 @@ Sign-in needs a GitHub OAuth App whose callback URL is `<base url>/auth/github/c
 ## How progress arrives
 
 Every build of `main` runs `tools/publish_progress.py`, which sends the commit, its pull request, the people to credit and `progress.json` to `/api/ingest`. The site compares each function with the previous build and awards points for first matches (see the scoreboard page for the rules). A commit it has seen before is ignored, so a re-run does no harm.
+
+## Claims
+
+A claim says who works on what. It never blocks a pull request. People and their assistants claim through `/api/claims` with a token from `/tokens`; the website shows the claims, and admins can release one. The page `/claims` has the rules, the calls and an example.
+
+- **Code:** `claims.py` has the rules, `claims_api.py` reads and writes the JSON, `tokens.py` keeps the tokens (only a SHA-256 hash, under the GitHub account's id), `pulls.py` the link with pull requests.
+- **Errors:** every refusal is JSON with `error`. 401: no working token. 403: someone else's claim. 404: no such open claim. 409: taken, or over a limit, with `conflicts` when others have part of it. 422: the request is wrong.
+- **Files:** the site doesn't know which functions are in a file, so whoever claims a file sends its functions along. Functions that match already or aren't in the inventory are left out.
+- **Pull requests:** every 5 minutes, when an open claim names a branch, the site asks GitHub for the open pull requests. A claim belongs to the one by the same person from the same branch, and is renewed while that is open. When GitHub doesn't answer, such claims wait instead of ending.
+- **Older databases:** until 2027 a claim was one function. On the first start the site moves those claims: a person's open ones become one claim. An older version of the site can't read the new tables, so going back needs a backup from before.
 
 ## Backups
 

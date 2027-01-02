@@ -19,7 +19,7 @@ from pathlib import Path
 from fastapi import Request
 from fastapi.responses import RedirectResponse
 
-from . import config, db
+from . import clock, config, db
 from .game import GAMES, load
 
 HERE = Path(__file__).resolve().parent
@@ -53,6 +53,19 @@ def seed(conn) -> None:
     """The made-up game, with builds over the past 120 days up to START% matched."""
     add_functions(conn)
     reach(conn, START, days_back=120)
+    add_claims(conn)
+
+
+def add_claims(conn) -> None:
+    """A claim of each kind: a few functions, a file with many, one with a pull request and a shared header."""
+    todo = [r[0] for r in conn.execute("SELECT address FROM functions WHERE status = 'todo' ORDER BY address LIMIT 18")]
+    now = datetime.now(timezone.utc)
+    for login, file, pull, functions in ((PEOPLE[1], None, None, todo[:2]), (PEOPLE[2], 'src/boat.cpp', None, todo[2:14]),
+                                         (PEOPLE[3], None, 874, todo[14:]), (PEOPLE[3], 'src/boat.h', None, []),
+                                         (PEOPLE[2], 'src/boat.h', None, [])):
+        row = conn.execute('INSERT INTO claims (login, file, shared, pull, created_at, expires_at) VALUES (?, ?, ?, ?, ?, ?)',
+                           (login, file, file == 'src/boat.h', pull, clock.iso(now), clock.iso(now + timedelta(hours=24)))).lastrowid
+        conn.executemany('INSERT INTO claim_functions (claim_id, address) VALUES (?, ?)', [(row, a) for a in functions])
 
 
 def game_bytes(conn) -> int:
@@ -105,7 +118,7 @@ def reach(conn, at: int, days_back: float = 0) -> None:
 
 def reset(conn) -> None:
     """Back to 0%: no builds, every function to do."""
-    for table in ('awards', 'changes', 'ingest_contributors', 'functions', 'ingests'):
+    for table in ('claim_functions', 'claims', 'awards', 'changes', 'ingest_contributors', 'functions', 'ingests'):
         conn.execute(f'DELETE FROM {table}')
     add_functions(conn)
 
@@ -150,6 +163,8 @@ def make_app():
     @app.get('/login')
     def sim_login(request: Request):
         request.session['login'] = PEOPLE[0]
+        run(lambda c: c.execute('INSERT OR IGNORE INTO users VALUES (?, 1, NULL, ?, ?)',
+                                (PEOPLE[0], clock.iso(clock.now()), clock.iso(clock.now()))))
         return RedirectResponse('/', status_code=303)
     app.router.routes.insert(0, app.router.routes.pop())
 
