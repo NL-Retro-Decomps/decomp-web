@@ -455,6 +455,9 @@ form.inline { display: inline; margin-left: .5rem; }
 #canvas { display: none; }
 .playing #canvas { display: block; }
 .playing body > :not(#canvas) { display: none; }
+/* Over the canvas, while the game starts one of its parts. */
+.playing body > #loading:not([hidden]) { display: block; position: fixed; z-index: 1; inset: auto 0 2rem; margin: 0; text-align: center; color: #fff; }
+.playing body { background: #000; }
 
 .pager { display: flex; flex-wrap: wrap; align-items: center; gap: 1rem; margin-top: 1.25rem; font-family: var(--hudf); font-weight: 600; }
 .pager a { min-height: 44px; display: inline-flex; align-items: center; }

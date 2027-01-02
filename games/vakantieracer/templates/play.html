@@ -1,0 +1,116 @@
+{% extends 'base.html' %}
+{% block title %}Play{% endblock %}
+{% block main %}
+<h1>Play Vakantie Racer</h1>
+<p class="lead">The game in your browser, built from the C++ this project wrote. You need a computer with a keyboard, and your own copy of the game.</p>
+
+<section class="panel player" id="player" data-files="{{ play_files }}" aria-labelledby="player-title">
+  <h2 id="player-title">Your game</h2>
+  <p class="player-error" id="player-error" role="alert" hidden></p>
+  <p id="player-status" role="status">Loading the game program…</p>
+  <noscript><p>The game needs JavaScript, and it is turned off in this browser.</p></noscript>
+  <progress id="player-progress" max="1" value="0" aria-label="Copying the game" hidden></progress>
+
+  <div id="player-choose" hidden>
+    <p class="button-row">
+      <button type="button" id="choose-folder">Choose the CD or the installed folder</button>
+      <button type="button" id="choose-cd">Choose a CD image</button>
+    </p>
+    <p class="note">A CD image is an <code>.iso</code>, or the <code>.bin</code> that has the data of the CD.</p>
+    <p class="note">Your files stay in this browser. Nothing is sent to us, even if your browser calls it an upload.</p>
+    <input type="file" id="file-folder" webkitdirectory hidden>
+    <input type="file" id="file-cd" multiple hidden>
+  </div>
+
+  <div id="player-ready" hidden>
+    <p class="button-row">
+      <button type="button" class="play" id="play">Play</button>
+      <button type="button" class="play" id="play-full">Play full screen</button>
+      <button type="button" class="secondary" id="forget">Forget the game files</button>
+    </p>
+  </div>
+  <details class="controller-setup">
+    <summary>Controller setup</summary>
+    <p class="note" id="controller-status" role="status">Press a button on your gamepad to check the connection.</p>
+    <button class="secondary small" id="connect-steam-controller" type="button" hidden>Connect Steam Controller 2</button>
+    <p class="note" id="steam-controller-status" role="status"></p>
+  </details>
+  <p class="note forget-note">Forgetting frees about 250 MB in this browser. Your saved games stay.</p>
+</section>
+
+<section id="saves" aria-labelledby="saves-title" hidden>
+  <h2 id="saves-title">Saved games</h2>
+  <p class="prose-line">Your players, settings and records are kept in this browser only. Save them as a file to keep a copy, or to go on in another browser or on another computer.</p>
+  <p class="button-row">
+    <button type="button" id="saves-export">Save as a file</button>
+    <button type="button" id="saves-import">Load from a file</button>
+  </p>
+  <p class="player-error" id="saves-error" role="alert" hidden></p>
+  <p id="saves-status" role="status"></p>
+  <p class="note">The file is a <code>.zip</code> with the save files of the game. You can also load a single player, such as <code>SaveGame0.rcr</code> from an installed game.</p>
+  <input type="file" id="file-saves" accept=".zip,.rcr,.ini" multiple hidden>
+</section>
+
+<div class="split">
+  <section aria-labelledby="keys-title">
+    <h2 id="keys-title">Keys</h2>
+    <div class="scroll">
+    <table>
+      <thead><tr><th scope="col">Key</th><th scope="col">In a race</th></tr></thead>
+      <tbody>
+        <tr><td>Arrow keys</td><td>Steer, gas, brake and reverse</td></tr>
+        <tr><td>Ctrl</td><td>Turbo</td></tr>
+        <tr><td>Alt</td><td>Handbrake</td></tr>
+        <tr><td>Space</td><td>Horn</td></tr>
+        <tr><td>P</td><td>Pause; any key goes on</td></tr>
+        <tr><td>Escape</td><td>Asks whether to stop: J for yes, N for no</td></tr>
+        <tr><td>Alt+Enter</td><td>Full screen on or off, in the menus too</td></tr>
+      </tbody>
+    </table>
+    </div>
+    <p class="note">You can choose other keys in the game: “Opties”, “Keyboard” and then “Instellen”.</p>
+    <p class="note">With a gamepad: press a button so that the browser sees it, and choose “Gamepad” in “Opties” before the race. The left stick steers, the triggers are gas and brake, X is the turbo, Y the horn and LB or RB the handbrake. Choose “Joystick” there to steer as far as you push the stick.</p>
+  </section>
+  <section aria-labelledby="know-title">
+    <h2 id="know-title">Good to know</h2>
+    <ul class="plain-list">
+      <li>The game is in Dutch, and it looks and plays as it did in 2000, mistakes included.</li>
+      <li>Ctrl+W closes the tab, also while Ctrl is your turbo. Your browser asks first. You can choose another key for the turbo.</li>
+      <li>The race stands still while you look at another tab.</li>
+      <li>Players, settings and records are saved in this browser, on this computer. Clearing the data of this site removes them, so save them as a file now and then.</li>
+      <li>In Firefox and Safari, Escape leaves full screen before the game gets it.</li>
+      <li>The film at the start is on the CD. Escape skips it.</li>
+    </ul>
+    <p>This version is new, and few people have played it. Something wrong? <a href="{{ settings.repo_url }}/issues">Open an issue on GitHub</a> and say which browser you use.</p>
+  </section>
+</div>
+
+<p class="legal-notice">Based on the Vakantie Racer decompilation by <a href="{{ settings.repo_url }}">NL Retro Decomps</a> · GPL-3.0, no warranty · <button type="button" id="open-licence" class="link-btn">Licence &amp; source</button></p>
+
+<dialog id="licence-dialog" class="licence-dialog" aria-labelledby="h-licence">
+  <h2 id="h-licence">Licence &amp; source</h2>
+  <p class="credit">Based on the Vakantie Racer decompilation by NL Retro Decomps<br><a href="{{ settings.repo_url }}">{{ settings.repo_url }}</a></p>
+  <p>Copyright (C) 2026-2027 The vakantieracer contributors</p>
+  <p>This program is free software licensed under the GNU General Public License, version 3 or later (<code>GPL-3.0-or-later</code>), with an additional attribution term under GPL section 7(b). You are free to copy, modify, and redistribute it under the terms of the GPL.</p>
+  <p>This program is distributed in the hope that it will be useful, but <strong>WITHOUT ANY WARRANTY</strong>; without even the implied warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.</p>
+  <p class="note">The original game and its box cover are not covered by this license and remain Davilex's.</p>
+  <ul class="links">
+    <li><a href="{{ settings.repo_url }}/blob/main/LICENSE">GNU General Public License v3.0 (LICENSE)</a></li>
+    <li><a href="{{ settings.repo_url }}/blob/main/NOTICE.md">Attribution &amp; legal notice (NOTICE.md)</a></li>
+    <li><a href="{{ settings.repo_url }}">Source code on GitHub</a></li>
+    <li><a href="{{ settings.repo_url }}/blob/main/LICENSES/MIT.txt">Earlier MIT License notice (LICENSES/MIT.txt)</a></li>
+  </ul>
+  <p class="button-row">
+    <button type="button" id="close-licence">Close</button>
+  </p>
+</dialog>
+{% endblock %}
+{% block scripts %}
+<p id="loading" hidden>Loading…</p>
+<canvas id="canvas" width="1" height="1" tabindex="-1" aria-label="Vakantie Racer"></canvas>
+<script src="{{ play_files }}cd.js" defer></script>
+<script src="{{ play_files }}savedgames.js" defer></script>
+<script src="{{ play_files }}game.js" defer></script>
+<script src="/static/play.js" defer></script>
+<script src="/static/play-controller.js" defer></script>
+{% endblock %}

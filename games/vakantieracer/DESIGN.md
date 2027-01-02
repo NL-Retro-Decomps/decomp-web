@@ -9,4 +9,4 @@ Dial: ENERGY 3 / RHYTHM 2 / MOTION 2
 - **Progress:** the track is a road, and a camper drives from Maastricht to the Côte d'Azur. Signs like French place-name signs mark Paris, Lyon and Marseille at 25, 50 and 75%.
 - **Map on the functions page:** hotels along a boulevard, one window per function: by day in light mode, by night in dark mode. The Standings follow the mode too.
 - **Cover:** the square box cover, the only game artwork on the site.
-- **No Play tab** until there is a port.
+- **Play tab** first, since the port has a browser version (January 2027). The page follows the one of Grachten Racer.

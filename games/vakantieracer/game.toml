@@ -13,6 +13,7 @@ map_order = "One window per function: first the race, then the launcher, then th
 search_example = "4773c0 or gm_clock"
 # Small functions of the race whose source file is known: it is in their hint.
 starter_query = "q=.cpp&program=spel&status=todo&claim=unclaimed&min=16&max=80&sort=size"
+play_files = ["cd.js", "game.js", "savedgames.js", "vakantieracer.js", "vakantieracer.wasm"]
 
 # The cities the game races through, spread evenly over the track.
 [[stops]]

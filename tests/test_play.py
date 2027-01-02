@@ -1,10 +1,12 @@
 """The Play page, which is there when the image has the browser version of the port."""
+import re
 from dataclasses import replace
 
 import pytest
 from fastapi.testclient import TestClient
 
 from decompweb.app import create_app
+from decompweb.game import GAMES, load
 
 from .conftest import GAME
 
@@ -55,3 +57,23 @@ def test_play_files_are_kept_until_they_change(settings, play_dir):
     assert 'immutable' in wasm.headers['cache-control']
     (play_dir / 'game.js').write_text('// newer')
     assert address(client_with(settings, play_dir).get('/play')) != base
+
+
+def test_every_game_with_a_browser_version_has_its_page(settings, tmp_path):
+    """The page asks for the files that game.toml names, and its scripts exist."""
+    for toml in sorted(GAMES.glob('*/game.toml')):
+        game = load(toml.parent.name)
+        if not game.play_files:
+            continue
+        folder = tmp_path / game.id
+        folder.mkdir()
+        for name in game.play_files:
+            (folder / name).write_text(f'// {name}')
+        c = TestClient(create_app(replace(settings, game=game, play_dir=folder)))
+        page = c.get('/play')
+        assert page.status_code == 200
+        assert f'Based on the {game.name} decompilation by NL Retro Decomps' in page.text
+        scripts = re.findall(r'<script src="([^"]+)"', page.text)
+        assert address(page) + 'game.js' in scripts and '/static/play.js' in scripts
+        for script in scripts:
+            assert c.get(script).status_code == 200, script
